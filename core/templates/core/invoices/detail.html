@@ -1,0 +1,186 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>Invoice {{ invoice.invoice_number }}</h1>
+        {% if invoice.status == 'DRAFT' %}
+        <span class="badge badge-gray">Draft</span>
+        {% elif invoice.status == 'SENT' %}
+        <span class="badge badge-blue">Sent</span>
+        {% elif invoice.status == 'PARTIAL' %}
+        <span class="badge badge-purple">Partial</span>
+        {% elif invoice.status == 'PAID' %}
+        <span class="badge badge-green">Paid</span>
+        {% elif invoice.status == 'OVERDUE' %}
+        <span class="badge badge-red">Overdue</span>
+        {% endif %}
+    </div>
+    <div class="page-header-right">
+        {% if invoice.status != 'PAID' %}
+        <a href="{% url 'invoice_send' invoice.id %}" class="btn btn-secondary">Send</a>
+        <a href="{% url 'invoice_mark_paid' invoice.id %}" class="btn btn-primary">Mark Paid</a>
+        {% endif %}
+        <a href="{% url 'invoice_pdf' invoice.id %}" class="btn btn-secondary" target="_blank">Download PDF</a>
+    </div>
+</div>
+
+<div class="page-content">
+    <div class="row">
+        <div class="col-8">
+            <!-- Invoice Info Card -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3>Invoice Information</h3>
+                </div>
+                <div class="card-body">
+                    <div class="info-grid">
+                        <div class="info-item">
+                            <label>Invoice Number</label>
+                            <span>{{ invoice.invoice_number }}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Customer</label>
+                            <span>{{ invoice.customer.name }}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Customer Email</label>
+                            <span>{{ invoice.customer.email|default:"-" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Date</label>
+                            <span>{{ invoice.date|date:"d/m/Y" }}</span>
+                        </div>
+                        <div class="info-item">
+                            <label>Due Date</label>
+                            <span>{{ invoice.due_date|date:"d/m/Y" }}</span>
+                        </div>
+                        {% if invoice.notes %}
+                        <div class="info-item full-width">
+                            <label>Notes</label>
+                            <span>{{ invoice.notes }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Items Table -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3>Line Items</h3>
+                </div>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Account</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th>Tax</th>
+                            <th class="text-right">Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for item in invoice.items.all %}
+                        <tr>
+                            <td>{{ item.description }}</td>
+                            <td>{{ item.account.name }}</td>
+                            <td>{{ item.quantity }}</td>
+                            <td class="amount">Rp {{ item.unit_price|floatformat:0|add_thousands_sep }}</td>
+                            <td>{% if item.tax_rate %}{{ item.tax_rate }}%{% else %}-{% endif %}</td>
+                            <td class="amount text-right">Rp {{ item.amount|floatformat:0|add_thousands_sep }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Summary -->
+            <div class="card">
+                <div class="card-body">
+                    <div class="summary-grid">
+                        <div class="summary-item">
+                            <label>Subtotal</label>
+                            <span class="amount">Rp {{ invoice.subtotal|floatformat:0|add_thousands_sep }}</span>
+                        </div>
+                        <div class="summary-item">
+                            <label>Tax</label>
+                            <span class="amount">Rp {{ invoice.tax_amount|floatformat:0|add_thousands_sep }}</span>
+                        </div>
+                        <div class="summary-item summary-total">
+                            <label>Total</label>
+                            <span class="amount">Rp {{ invoice.total|floatformat:0|add_thousands_sep }}</span>
+                        </div>
+                        {% if invoice.amount_paid > 0 %}
+                        <div class="summary-item">
+                            <label>Amount Paid</label>
+                            <span class="amount text-success">Rp {{ invoice.amount_paid|floatformat:0|add_thousands_sep }}</span>
+                        </div>
+                        <div class="summary-item">
+                            <label>Balance Due</label>
+                            <span class="amount text-danger">Rp {{ invoice.balance_due|floatformat:0|add_thousands_sep }}</span>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payments Section -->
+            {% if invoice.payments.all %}
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h3>Payments Received</h3>
+                </div>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Amount</th>
+                            <th>Method</th>
+                            <th>Reference</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for payment in invoice.payments.all %}
+                        <tr>
+                            <td>{{ payment.date|date:"d/m/Y" }}</td>
+                            <td class="amount">Rp {{ payment.amount|floatformat:0|add_thousands_sep }}</td>
+                            <td>{{ payment.get_method_display }}</td>
+                            <td>{{ payment.reference|default:"-" }}</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% endif %}
+        </div>
+
+        <div class="col-4">
+            <!-- Quick Actions Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Actions</h3>
+                </div>
+                <div class="card-body">
+                    <div class="action-buttons">
+                        {% if invoice.status == 'DRAFT' %}
+                        <a href="{% url 'invoice_edit' invoice.id %}" class="btn btn-secondary btn-block">Edit Invoice</a>
+                        {% endif %}
+                        <a href="{% url 'invoice_send' invoice.id %}" class="btn btn-secondary btn-block">Send Invoice</a>
+                        {% if invoice.status != 'PAID' %}
+                        <a href="{% url 'invoice_record_payment' invoice.id %}" class="btn btn-primary btn-block">Record Payment</a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Back Link -->
+    <div class="mt-3">
+        <a href="{% url 'invoices_list' %}" class="back-link">← Back to Invoices</a>
+    </div>
+</div>
+{% endblock %}

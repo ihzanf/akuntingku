@@ -1,0 +1,70 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Financial Reports - Akuntingku{% endblock %}
+
+{% block page_title %}Financial Reports{% endblock %}
+
+{% block content %}
+<div class="reports-menu-page">
+    <p class="page-subtitle">Select a report to view your financial statements</p>
+
+    <div class="reports-grid">
+        {# Balance Sheet #}
+        <a href="{% url 'balance-sheet' %}" class="report-card">
+            <div class="report-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 3v18"></path>
+                    <rect x="2" y="8" width="6" height="8" rx="1"></rect>
+                    <rect x="16" y="8" width="6" height="8" rx="1"></rect>
+                    <path d="M8 8H2"></path>
+                    <path d="M22 8h-6"></path>
+                    <path d="M6 8v8"></path>
+                    <path d="M18 8v8"></path>
+                </svg>
+            </div>
+            <h3 class="report-card-title">Balance Sheet</h3>
+            <p class="report-card-desc">Assets, liabilities & equity snapshot</p>
+            <span class="report-card-link">View Report →</span>
+        </a>
+
+        {# Profit & Loss #}
+        <a href="{% url 'profit-loss' %}" class="report-card">
+            <div class="report-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                    <polyline points="17 6 23 6 23 12"></polyline>
+                </svg>
+            </div>
+            <h3 class="report-card-title">Profit & Loss</h3>
+            <p class="report-card-desc">Revenue, expenses & net income</p>
+            <span class="report-card-link">View Report →</span>
+        </a>
+
+        {# Cash Flow #}
+        <a href="{% url 'cash-flow' %}" class="report-card">
+            <div class="report-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                </svg>
+            </div>
+            <h3 class="report-card-title">Cash Flow</h3>
+            <p class="report-card-desc">Cash movements over a period</p>
+            <span class="report-card-link">View Report →</span>
+        </a>
+
+        {# Trial Balance #}
+        <a href="{% url 'trial-balance' %}" class="report-card">
+            <div class="report-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                    <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                </svg>
+            </div>
+            <h3 class="report-card-title">Trial Balance</h3>
+            <p class="report-card-desc">Verify debits = credits</p>
+            <span class="report-card-link">View Report →</span>
+        </a>
+    </div>
+</div>
+{% endblock %}

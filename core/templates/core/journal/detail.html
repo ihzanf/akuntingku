@@ -1,0 +1,366 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block extra_head %}
+<style>
+    /* Status Badge Styles */
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.375rem 0.75rem;
+        border-radius: 8px;
+        font-size: 0.8125rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+    }
+
+    .status-badge-draft {
+        background: rgba(107, 114, 128, 0.12);
+        color: #6b7280;
+    }
+
+    .status-badge-posted {
+        background: rgba(5, 150, 105, 0.12);
+        color: #059669;
+    }
+
+    /* Info Grid */
+    .info-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+        gap: 1.25rem;
+    }
+
+    .info-item {
+        display: flex;
+        flex-direction: column;
+        gap: 0.25rem;
+    }
+
+    .info-item.full-width {
+        grid-column: 1 / -1;
+    }
+
+    .info-label {
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: var(--text-secondary, #6b7280);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+
+    .info-value {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: var(--text-primary, #111827);
+    }
+
+    .info-value.monospace {
+        font-family: 'Sora', monospace;
+    }
+
+    /* Lines Table */
+    .lines-table {
+        width: 100%;
+    }
+
+    .lines-table th {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: var(--text-secondary, #6b7280);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        text-align: left;
+        padding: 0.75rem 1rem;
+        border-bottom: 2px solid var(--border-color, #e5e7eb);
+    }
+
+    .lines-table td {
+        padding: 0.875rem 1rem;
+        border-bottom: 1px solid var(--border-color, #e5e7eb);
+        vertical-align: top;
+    }
+
+    .lines-table tbody tr:hover {
+        background: rgba(0, 0, 0, 0.02);
+    }
+
+    /* Totals Row */
+    .totals-row {
+        background: rgba(0, 0, 0, 0.03);
+        font-weight: 600;
+    }
+
+    .totals-row td {
+        border-top: 2px solid var(--border-color, #e5e7eb);
+        border-bottom: none;
+    }
+
+    .totals-row .label-cell {
+        text-align: right;
+        padding-right: 1rem;
+    }
+
+    /* Amounts */
+    .amount {
+        font-family: 'Sora', sans-serif;
+        text-align: right;
+    }
+
+    .amount.debit {
+        color: #dc2626;
+    }
+
+    .amount.credit {
+        color: #059669;
+    }
+
+    /* Unbalanced indicator */
+    .unbalanced-warning {
+        background: rgba(220, 38, 38, 0.08);
+        border: 1px solid rgba(220, 38, 38, 0.2);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: #dc2626;
+        font-weight: 500;
+    }
+
+    .unbalanced-warning svg {
+        flex-shrink: 0;
+    }
+
+    /* Balanced indicator */
+    .balanced-success {
+        background: rgba(5, 150, 105, 0.08);
+        border: 1px solid rgba(5, 150, 105, 0.2);
+        border-radius: 8px;
+        padding: 1rem;
+        margin-top: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: #059669;
+        font-weight: 500;
+    }
+
+    .balanced-success svg {
+        flex-shrink: 0;
+    }
+
+    /* Account in line */
+    .account-name {
+        font-weight: 500;
+        color: var(--text-primary, #111827);
+    }
+
+    .account-code {
+        font-size: 0.8125rem;
+        color: var(--text-secondary, #6b7280);
+        font-family: 'Sora', monospace;
+    }
+
+    .memo-cell {
+        font-size: 0.875rem;
+        color: var(--text-secondary, #6b7280);
+    }
+
+    /* Actions section */
+    .actions-section {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+
+    /* Back link */
+    .back-link {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        color: var(--text-secondary, #6b7280);
+        text-decoration: none;
+        font-size: 0.875rem;
+        font-weight: 500;
+        transition: color 0.15s ease;
+    }
+
+    .back-link:hover {
+        color: #3b82f6;
+    }
+
+    /* Reference styling */
+    .reference-value {
+        font-family: 'Sora', monospace;
+        font-weight: 600;
+        font-size: 1.125rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>Journal Entry</h1>
+        <span class="reference-value" style="margin-left: 0.75rem;">
+            {{ entry.reference|default:entry.id|truncatechars:20 }}
+        </span>
+    </div>
+    <div class="page-header-right">
+        <span class="status-badge {% if entry.status == 'DRAFT' %}status-badge-draft{% else %}status-badge-posted{% endif %}">
+            {{ entry.get_status_display }}
+        </span>
+        &nbsp;
+        <div class="actions-section">
+            {% if entry.status == 'DRAFT' %}
+                {% if entry.is_balanced %}
+                <form method="post" action="{% url 'journal_post' entry.id %}" style="display: inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="check-circle"></i>
+                        Post Entry
+                    </button>
+                </form>
+                {% else %}
+                <button type="button" class="btn btn-primary" disabled title="Cannot post: Entry is unbalanced">
+                    <i data-lucide="check-circle"></i>
+                    Post Entry
+                </button>
+                {% endif %}
+            {% else %}
+            <form method="post" action="{% url 'journal_reverse' entry.id %}" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-secondary"
+                        onclick="return confirm('Are you sure you want to reverse this entry? A new reversal entry will be created.')">
+                    <i data-lucide="rotate-ccw"></i>
+                    Reverse
+                </button>
+            </form>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<!-- Entry Details Card -->
+<div class="card" style="margin-bottom: 1.5rem;">
+    <div class="card-header">
+        <h3>Entry Details</h3>
+    </div>
+    <div class="card-body">
+        <div class="info-grid">
+            <div class="info-item">
+                <span class="info-label">Date</span>
+                <span class="info-value">{{ entry.date|date:"d/m/Y" }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Reference</span>
+                <span class="info-value monospace">{{ entry.reference|default:"—" }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Status</span>
+                <span class="info-value">{{ entry.get_status_display }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Created By</span>
+                <span class="info-value">{{ entry.created_by.get_full_name|default:entry.created_by.username|default:"—" }}</span>
+            </div>
+            <div class="info-item">
+                <span class="info-label">Created At</span>
+                <span class="info-value">{{ entry.created_at|date:"d/m/Y H:i" }}</span>
+            </div>
+            <div class="info-item full-width">
+                <span class="info-label">Description</span>
+                <span class="info-value">{{ entry.description }}</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Journal Lines Card -->
+<div class="card">
+    <div class="card-header">
+        <h3>Journal Lines</h3>
+    </div>
+    <div class="card-body" style="padding: 0;">
+        <table class="lines-table">
+            <thead>
+                <tr>
+                    <th>Account</th>
+                    <th class="text-right" style="width: 150px;">Debit</th>
+                    <th class="text-right" style="width: 150px;">Credit</th>
+                    <th style="width: 200px;">Memo</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for line in entry.lines.all %}
+                <tr>
+                    <td>
+                        <div class="account-name">{{ line.account.name }}</div>
+                        <div class="account-code">{{ line.account.code }}</div>
+                    </td>
+                    <td class="amount debit">
+                        {% if line.debit > 0 %}
+                            {{ line.debit|format_currency }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td class="amount credit">
+                        {% if line.credit > 0 %}
+                            {{ line.credit|format_currency }}
+                        {% else %}
+                            —
+                        {% endif %}
+                    </td>
+                    <td class="memo-cell">
+                        {{ line.memo|default:"—"|truncatechars:30 }}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="totals-row">
+                    <td class="label-cell">Total</td>
+                    <td class="amount">{{ entry.total_debit|format_currency }}</td>
+                    <td class="amount">{{ entry.total_credit|format_currency }}</td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+
+        {% if entry.is_balanced %}
+        <div class="balanced-success">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            </svg>
+            Balanced — Total debits equal total credits
+        </div>
+        {% else %}
+        <div class="unbalanced-warning">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+            </svg>
+            Unbalanced — Difference: {{ entry.total_debit|add:entry.total_credit|subtract:entry.total_debit|times:2|format_currency }}
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Back Link -->
+<div style="margin-top: 1.5rem;">
+    <a href="{% url 'journal_list' %}" class="back-link">
+        <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back to Journal
+    </a>
+</div>
+{% endblock %}

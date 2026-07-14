@@ -1,0 +1,293 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block extra_head %}
+<style>
+    /* Status Badge Styles */
+    .status-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.625rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+    }
+
+    .status-badge-draft {
+        background: rgba(107, 114, 128, 0.1);
+        color: #6b7280;
+    }
+
+    .status-badge-posted {
+        background: rgba(5, 150, 105, 0.1);
+        color: #059669;
+    }
+
+    /* Table styling */
+    .amount {
+        font-family: 'Sora', sans-serif;
+        font-weight: 500;
+        text-align: right;
+    }
+
+    /* Actions column */
+    .actions {
+        white-space: nowrap;
+    }
+
+    .actions .btn {
+        margin-right: 0.25rem;
+    }
+
+    .actions .btn:last-child {
+        margin-right: 0;
+    }
+
+    .actions .btn-sm {
+        padding: 0.25rem 0.5rem;
+        font-size: 0.75rem;
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-secondary, #6b7280);
+    }
+
+    .empty-state-icon {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+
+    .empty-state h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary, #111827);
+        margin: 0 0 0.5rem 0;
+    }
+
+    .empty-state p {
+        margin: 0 0 1.5rem 0;
+        font-size: 0.9375rem;
+    }
+
+    /* Pagination */
+    .pagination-wrapper {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        padding: 1rem;
+        border-top: 1px solid var(--border-color, #e5e7eb);
+    }
+
+    .pagination {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+    }
+
+    .pagination a,
+    .pagination span {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 36px;
+        height: 36px;
+        padding: 0 0.5rem;
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary, #6b7280);
+        text-decoration: none;
+        border-radius: 6px;
+        transition: all 0.15s ease;
+    }
+
+    .pagination a:hover {
+        background: rgba(0, 0, 0, 0.05);
+        color: var(--text-primary, #111827);
+    }
+
+    .pagination .current {
+        background: #3b82f6;
+        color: #fff;
+    }
+
+    .pagination .disabled {
+        opacity: 0.4;
+        pointer-events: none;
+    }
+
+    /* Reference styling */
+    .reference-link {
+        font-family: 'Sora', monospace;
+        font-weight: 500;
+    }
+
+    /* Table link */
+    .table-link {
+        color: var(--text-primary, #111827);
+        font-weight: 500;
+    }
+
+    .table-link:hover {
+        color: #3b82f6;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>Journal Entries</h1>
+        <p class="page-subtitle">Double-entry accounting transactions</p>
+    </div>
+    <div class="page-header-right">
+        <a href="{% url 'journal_create' %}" class="btn btn-primary">
+            <span class="btn-icon">+</span> New Entry
+        </a>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="filter-tabs">
+    <a href="{% url 'journal_list' %}" class="filter-tab {% if not selected_status %}active{% endif %}">
+        All
+    </a>
+    <a href="{% url 'journal_list' %}?status=DRAFT" class="filter-tab {% if selected_status == 'DRAFT' %}active{% endif %}">
+        Draft
+    </a>
+    <a href="{% url 'journal_list' %}?status=POSTED" class="filter-tab {% if selected_status == 'POSTED' %}active{% endif %}">
+        Posted
+    </a>
+</div>
+
+<!-- Journal Entries Table -->
+<div class="card">
+    {% if entries %}
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Reference</th>
+                    <th>Description</th>
+                    <th class="text-right">Total Debit</th>
+                    <th class="text-right">Total Credit</th>
+                    <th>Status</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in entries %}
+                <tr>
+                    <td>{{ entry.date|date:"d/m/Y" }}</td>
+                    <td>
+                        <a href="{% url 'journal_detail' entry.id %}" class="table-link reference-link">
+                            {{ entry.reference|default:"—" }}
+                        </a>
+                    </td>
+                    <td>
+                        <span title="{{ entry.description }}">{{ entry.description|truncatechars:40 }}</span>
+                    </td>
+                    <td class="amount">
+                        {{ entry.total_debit|format_currency }}
+                    </td>
+                    <td class="amount">
+                        {{ entry.total_credit|format_currency }}
+                    </td>
+                    <td>
+                        {% if entry.status == 'DRAFT' %}
+                            <span class="status-badge status-badge-draft">
+                                {{ entry.get_status_display }}
+                            </span>
+                        {% else %}
+                            <span class="status-badge status-badge-posted">
+                                {{ entry.get_status_display }}
+                            </span>
+                        {% endif %}
+                    </td>
+                    <td class="actions text-center">
+                        <a href="{% url 'journal_detail' entry.id %}" class="btn btn-sm btn-secondary" title="View">
+                            <i data-lucide="eye"></i>
+                        </a>
+                        {% if entry.status == 'DRAFT' %}
+                            {% if entry.is_balanced %}
+                            <form method="post" action="{% url 'journal_post' entry.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-primary" title="Post Entry">
+                                    <i data-lucide="check"></i>
+                                </button>
+                            </form>
+                            {% else %}
+                            <span class="btn btn-sm" style="opacity: 0.4; cursor: not-allowed;" title="Cannot post: Entry is unbalanced">
+                                <i data-lucide="check"></i>
+                            </span>
+                            {% endif %}
+                        {% else %}
+                            <form method="post" action="{% url 'journal_reverse' entry.id %}" style="display: inline;">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-secondary" title="Reverse Entry"
+                                        onclick="return confirm('Are you sure you want to reverse this entry?')">
+                                    <i data-lucide="rotate-ccw"></i>
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Pagination -->
+    {% if entries.has_other_pages %}
+    <div class="pagination-wrapper">
+        <nav class="pagination">
+            {% if entries.has_previous %}
+                <a href="?page=1{% if selected_status %}&status={{ selected_status }}{% endif %}">&laquo;</a>
+                <a href="?page={{ entries.previous_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}">&lsaquo;</a>
+            {% else %}
+                <span class="disabled">&laquo;</span>
+                <span class="disabled">&lsaquo;</span>
+            {% endif %}
+
+            {% for num in entries.paginator.page_range %}
+                {% if entries.number == num %}
+                    <span class="current">{{ num }}</span>
+                {% elif num > entries.number|add:'-3' and num < entries.number|add:'3' %}
+                    <a href="?page={{ num }}{% if selected_status %}&status={{ selected_status }}{% endif %}">{{ num }}</a>
+                {% endif %}
+            {% endfor %}
+
+            {% if entries.has_next %}
+                <a href="?page={{ entries.next_page_number }}{% if selected_status %}&status={{ selected_status }}{% endif %}">&rsaquo;</a>
+                <a href="?page={{ entries.paginator.num_pages }}{% if selected_status %}&status={{ selected_status }}{% endif %}">&raquo;</a>
+            {% else %}
+                <span class="disabled">&rsaquo;</span>
+                <span class="disabled">&raquo;</span>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📒</div>
+        <h3>No journal entries found</h3>
+        <p>
+            {% if selected_status %}
+                No {{ selected_status|lower }} entries. Try viewing all entries.
+            {% else %}
+                Create your first journal entry to record a business transaction.
+            {% endif %}
+        </p>
+        <a href="{% url 'journal_create' %}" class="btn btn-primary">Create Journal Entry</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

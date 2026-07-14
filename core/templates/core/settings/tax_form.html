@@ -1,0 +1,199 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Tax{% else %}New Tax{% endif %} - Akuntingku{% endblock %}
+
+{% block page_title %}{% if form.instance.pk %}Edit Tax — {{ form.instance.name }}{% else %}New Tax{% endif %}{% endblock %}
+
+{% block content %}
+<div class="tax-form-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-6">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        {% if form.instance.pk %}
+                            Edit Tax
+                        {% else %}
+                            New Tax
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action=".">
+                        {% csrf_token %}
+
+                        <div class="row">
+                            {# Name #}
+                            <div class="col-md-8 mb-3">
+                                <label class="form-label">Tax Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-input" value="{{ form.name.value|default:'' }}" placeholder="e.g., PPN 11%, PPh 23" required>
+                                {% if form.name.errors %}
+                                    <div class="text-danger mt-1">{{ form.name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            {# Rate #}
+                            <div class="col-md-4 mb-3">
+                                <label class="form-label">Rate (%) <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <input type="number" name="rate" class="form-input" value="{{ form.rate.value|default:'' }}" placeholder="11" step="0.01" min="0" max="100" required>
+                                    <span class="input-group-text">%</span>
+                                </div>
+                                {% if form.rate.errors %}
+                                    <div class="text-danger mt-1">{{ form.rate.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+                        </div>
+
+                        {# Description #}
+                        <div class="form-group mb-4">
+                            <label class="form-label">Description</label>
+                            <textarea name="description" class="form-input" rows="3" placeholder="e.g., Pajak Pertambahan Nilai 11% (Indonesia)">{{ form.description.value|default:'' }}</textarea>
+                        </div>
+
+                        {# Active Checkbox #}
+                        <div class="form-group mb-4">
+                            <label class="checkbox-label">
+                                <input type="checkbox" name="is_active" value="1" {% if form.is_active.value %}checked{% endif %}>
+                                <span class="checkbox-custom"></span>
+                                <span class="checkbox-text">Active</span>
+                            </label>
+                            <p class="text-muted mt-1" style="font-size: 0.8125rem; margin-left: 1.75rem;">
+                                Inactive taxes won't appear in new transactions.
+                            </p>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'tax-list' %}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">
+                                {% if form.instance.pk %}
+                                    Save Changes
+                                {% else %}
+                                    Create Tax
+                                {% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        {# Info Sidebar #}
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h6 class="mb-0">Tax Guidelines</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="tax-guidelines">
+                        <li><strong>PPN 11%</strong> — Standard rate for most goods and services in Indonesia.</li>
+                        <li><strong>PPN 12%</strong> — New effective rate since April 2022.</li>
+                        <li><strong>PPh 23</strong> — Withholding tax on dividends, interest, royalties, rent (2%–15%).</li>
+                        <li><strong>PPh 21</strong> — Employee income tax withheld by employer.</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.input-group {
+    display: flex;
+    align-items: stretch;
+}
+
+.input-group .form-input {
+    border-radius: 6px 0 0 6px;
+    flex: 1;
+}
+
+.input-group-text {
+    display: flex;
+    align-items: center;
+    padding: 0 0.75rem;
+    background: #e9ecef;
+    border: 1px solid #dee2e6;
+    border-left: none;
+    border-radius: 0 6px 6px 0;
+    color: #495057;
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.checkbox-label {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    cursor: pointer;
+    user-select: none;
+}
+
+.checkbox-label input[type="checkbox"] {
+    display: none;
+}
+
+.checkbox-custom {
+    width: 20px;
+    height: 20px;
+    border: 2px solid #dee2e6;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    flex-shrink: 0;
+}
+
+.checkbox-label input:checked + .checkbox-custom {
+    background: var(--primary, #4361ee);
+    border-color: var(--primary, #4361ee);
+}
+
+.checkbox-label input:checked + .checkbox-custom::after {
+    content: '';
+    width: 5px;
+    height: 9px;
+    border: 2px solid white;
+    border-top: none;
+    border-left: none;
+    transform: rotate(45deg) translate(-1px, -1px);
+    display: block;
+}
+
+.checkbox-text {
+    font-weight: 500;
+    color: #1a1a2e;
+}
+
+.tax-guidelines {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+}
+
+.tax-guidelines li {
+    position: relative;
+    padding-left: 1.25rem;
+    margin-bottom: 0.875rem;
+    font-size: 0.8125rem;
+    color: #495057;
+    line-height: 1.5;
+}
+
+.tax-guidelines li:last-child {
+    margin-bottom: 0;
+}
+
+.tax-guidelines li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--primary, #4361ee);
+    font-weight: 700;
+}
+</style>
+{% endblock %}

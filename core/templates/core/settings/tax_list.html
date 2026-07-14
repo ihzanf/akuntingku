@@ -1,0 +1,163 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Taxes - Akuntingku{% endblock %}
+
+{% block page_title %}Taxes{% endblock %}
+
+{% block actions %}
+<a href="{% url 'tax-create' %}" class="btn btn-primary">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <line x1="12" y1="5" x2="12" y2="19"></line>
+        <line x1="5" y1="12" x2="19" y2="12"></line>
+    </svg>
+    New Tax
+</a>
+{% endblock %}
+
+{% block content %}
+<div class="tax-list-page">
+    <div class="card">
+        <div class="card-body">
+            {% if taxes %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Rate</th>
+                            <th>Description</th>
+                            <th>Status</th>
+                            <th class="text-right">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for tax in taxes %}
+                        <tr>
+                            <td>
+                                <span class="font-medium">{{ tax.name }}</span>
+                            </td>
+                            <td>
+                                <span class="badge badge-outline">{{ tax.rate }}%</span>
+                            </td>
+                            <td class="text-muted">{{ tax.description|default:"—" }}</td>
+                            <td>
+                                {% if tax.is_active %}
+                                    <span class="badge badge-success">Active</span>
+                                {% else %}
+                                    <span class="badge badge-gray">Inactive</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-right">
+                                <div class="action-buttons">
+                                    <a href="{% url 'tax-update' tax.id %}" class="btn btn-sm btn-secondary" title="Edit">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path>
+                                            <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path>
+                                        </svg>
+                                    </a>
+                                    <form action="{% url 'tax-delete' tax.id %}" method="POST" class="d-inline" onsubmit="return confirm('Delete this tax?');">
+                                        {% csrf_token %}
+                                        <button type="submit" class="btn btn-sm btn-danger" title="Delete">
+                                            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                                <polyline points="3 6 5 6 21 6"></polyline>
+                                                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                                            </svg>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            {% else %}
+            {# Empty State #}
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="19" y1="5" x2="5" y2="19"></line>
+                        <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                        <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                    </svg>
+                </div>
+                <h3>No taxes configured</h3>
+                <p>Set up your tax rates (PPN 11%, PPh, etc.) to apply them on invoices and transactions.</p>
+                <a href="{% url 'tax-create' %}" class="btn btn-primary">Add Your First Tax</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    {# Quick Reference #}
+    {% if taxes %}
+    <div class="tax-reference mt-4">
+        <div class="card">
+            <div class="card-body">
+                <h6 class="mb-3">Quick Reference</h6>
+                <div class="tax-ref-grid">
+                    <div class="tax-ref-item">
+                        <span class="tax-ref-label">PPN 11%</span>
+                        <span class="tax-ref-desc">Pajak Pertambahan Nilai (default for Indonesia)</span>
+                    </div>
+                    <div class="tax-ref-item">
+                        <span class="tax-ref-label">PPN 12%</span>
+                        <span class="tax-ref-desc">PPN dengan tarif 12% (efektif 1 April 2022)</span>
+                    </div>
+                    <div class="tax-ref-item">
+                        <span class="tax-ref-label">PPh 23</span>
+                        <span class="tax-ref-desc">PPh Pasal 23 — 2% atas jasa, 4% atas dividen/bunga/royalti/sewa</span>
+                    </div>
+                    <div class="tax-ref-item">
+                        <span class="tax-ref-label">PPh 21</span>
+                        <span class="tax-ref-desc">Pajak penghasilan Pasal 21 — payroll withholding</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<style>
+.badge-outline {
+    background: transparent;
+    border: 1px solid #dee2e6;
+    color: #495057;
+}
+
+.tax-reference .card {
+    background: #f8f9fa;
+}
+
+.tax-ref-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.tax-ref-item {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.tax-ref-label {
+    font-weight: 600;
+    font-size: 0.875rem;
+    color: #1a1a2e;
+}
+
+.tax-ref-desc {
+    font-size: 0.8125rem;
+    color: #868e96;
+}
+
+@media (max-width: 576px) {
+    .tax-ref-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}

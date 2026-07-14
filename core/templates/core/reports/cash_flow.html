@@ -1,0 +1,317 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Cash Flow Statement - Akuntingku{% endblock %}
+
+{% block page_title %}Cash Flow Statement{% endblock %}
+
+{% block actions %}
+<button onclick="window.print()" class="btn btn-secondary no-print">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+    </svg>
+    Print
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="cash-flow-page">
+    {# Date Range Filter #}
+    <div class="card mb-4 no-print">
+        <div class="card-body">
+            <form method="GET" action="{% url 'cash-flow' %}" class="date-range-form">
+                <div class="date-range-inputs">
+                    <div class="date-input-group">
+                        <label class="form-label">From</label>
+                        <input type="date" name="start_date" class="form-input" value="{{ start_date }}" required>
+                    </div>
+                    <span class="date-range-separator">—</span>
+                    <div class="date-input-group">
+                        <label class="form-label">To</label>
+                        <input type="date" name="end_date" class="form-input" value="{{ end_date }}" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Apply</button>
+            </form>
+        </div>
+    </div>
+
+    {# Report Card #}
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h5 class="mb-0">Cash Flow Statement</h5>
+                <small class="text-muted">{{ start_date|date:"d M Y" }} — {{ end_date|date:"d M Y" }}</small>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="cf-sections">
+                {# Cash at Beginning #}
+                <div class="cf-section">
+                    <div class="cf-section-header">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                            <path d="M12 9v6"></path>
+                            <path d="M9 12h6"></path>
+                        </svg>
+                        <h4>Cash at Beginning of Period</h4>
+                    </div>
+                    <div class="cf-section-body">
+                        <div class="cf-value-row">
+                            <span class="cf-account-name">{{ beginning_cash_account.name|default:"Cash" }}</span>
+                            <span class="cf-amount">{{ beginning_balance|format_rupiah }}</span>
+                        </div>
+                    </div>
+                </div>
+
+                {# Cash Flows #}
+                <div class="cf-section">
+                    <div class="cf-section-header">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline>
+                        </svg>
+                        <h4>Cash Flows During Period</h4>
+                    </div>
+                    <div class="cf-section-body">
+                        {# Operating #}
+                        <div class="cf-category">
+                            <div class="cf-category-label">Operating Activities</div>
+                            {% for account in operating_flows %}
+                                <div class="cf-value-row cf-sub-row">
+                                    <span class="cf-account-name">{{ account.code }} — {{ account.name }}</span>
+                                    <span class="cf-amount {% if account.net > 0 %}text-success{% elif account.net < 0 %}text-danger{% endif %}">
+                                        {% if account.net >= 0 %}{{ account.net|format_rupiah }}{% else %}({{ account.net|abs|format_rupiah }}){% endif %}
+                                    </span>
+                                </div>
+                            {% empty %}
+                                <div class="cf-empty">No operating cash flows</div>
+                            {% endfor %}
+                        </div>
+
+                        {# Investing #}
+                        <div class="cf-category">
+                            <div class="cf-category-label">Investing Activities</div>
+                            {% for account in investing_flows %}
+                                <div class="cf-value-row cf-sub-row">
+                                    <span class="cf-account-name">{{ account.code }} — {{ account.name }}</span>
+                                    <span class="cf-amount {% if account.net > 0 %}text-success{% elif account.net < 0 %}text-danger{% endif %}">
+                                        {% if account.net >= 0 %}{{ account.net|format_rupiah }}{% else %}({{ account.net|abs|format_rupiah }}){% endif %}
+                                    </span>
+                                </div>
+                            {% empty %}
+                                <div class="cf-empty">No investing cash flows</div>
+                            {% endfor %}
+                        </div>
+
+                        {# Financing #}
+                        <div class="cf-category">
+                            <div class="cf-category-label">Financing Activities</div>
+                            {% for account in financing_flows %}
+                                <div class="cf-value-row cf-sub-row">
+                                    <span class="cf-account-name">{{ account.code }} — {{ account.name }}</span>
+                                    <span class="cf-amount {% if account.net > 0 %}text-success{% elif account.net < 0 %}text-danger{% endif %}">
+                                        {% if account.net >= 0 %}{{ account.net|format_rupiah }}{% else %}({{ account.net|abs|format_rupiah }}){% endif %}
+                                    </span>
+                                </div>
+                            {% empty %}
+                                <div class="cf-empty">No financing cash flows</div>
+                            {% endfor %}
+                        </div>
+
+                        <div class="cf-subtotal">
+                            <span>Net Cash Flow</span>
+                            <span class="{% if net_cash_flow >= 0 %}text-success{% else %}text-danger{% endif %}">
+                                {% if net_cash_flow >= 0 %}{{ net_cash_flow|format_rupiah }}{% else %}({{ net_cash_flow|abs|format_rupiah }}){% endif %}
+                            </span>
+                        </div>
+                    </div>
+                </div>
+
+                {# Cash at End #}
+                <div class="cf-section">
+                    <div class="cf-section-header cf-end-header">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <rect x="2" y="4" width="20" height="16" rx="2"></rect>
+                            <path d="M7 15h0M2 9.5h20"></path>
+                        </svg>
+                        <h4>Cash at End of Period</h4>
+                    </div>
+                    <div class="cf-section-body">
+                        <div class="cf-value-row">
+                            <span class="cf-account-name">{{ ending_cash_account.name|default:"Cash" }}</span>
+                            <span class="cf-amount text-primary">{{ ending_balance|format_rupiah }}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            {# Summary Footer #}
+            <div class="cf-summary">
+                <div class="cf-summary-row">
+                    <div class="cf-summary-item">
+                        <span class="cf-summary-label">Beginning Balance</span>
+                        <span class="cf-summary-value">{{ beginning_balance|format_rupiah }}</span>
+                    </div>
+                    <span class="cf-summary-op">+</span>
+                    <div class="cf-summary-item">
+                        <span class="cf-summary-label">Net Change</span>
+                        <span class="cf-summary-value {% if net_cash_flow >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {% if net_cash_flow >= 0 %}{{ net_cash_flow|format_rupiah }}{% else %}({{ net_cash_flow|abs|format_rupiah }}){% endif %}
+                        </span>
+                    </div>
+                    <span class="cf-summary-op">=</span>
+                    <div class="cf-summary-item">
+                        <span class="cf-summary-label">Ending Balance</span>
+                        <span class="cf-summary-value text-primary">{{ ending_balance|format_rupiah }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.cf-sections {
+    display: flex;
+    flex-direction: column;
+    gap: 1.5rem;
+}
+
+.cf-section {
+    background: #f8f9fa;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.cf-section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.875rem 1.25rem;
+    background: #e9ecef;
+    color: #495057;
+}
+
+.cf-end-header {
+    background: #1a1a2e;
+    color: white;
+}
+
+.cf-section-header h4 {
+    margin: 0;
+    font-size: 0.9375rem;
+    font-weight: 700;
+    font-family: 'Sora', sans-serif;
+}
+
+.cf-section-body {
+    padding: 1rem 1.25rem;
+}
+
+.cf-category {
+    margin-bottom: 1rem;
+}
+
+.cf-category:last-of-type {
+    margin-bottom: 0;
+}
+
+.cf-category-label {
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: #868e96;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    padding-bottom: 0.25rem;
+    border-bottom: 1px solid #dee2e6;
+}
+
+.cf-value-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.35rem 0;
+    font-size: 0.875rem;
+}
+
+.cf-sub-row {
+    padding-left: 1rem;
+    font-size: 0.8125rem;
+    color: #495057;
+}
+
+.cf-amount {
+    font-weight: 600;
+    color: #1a1a2e;
+}
+
+.cf-empty {
+    color: #adb5bd;
+    font-style: italic;
+    font-size: 0.8125rem;
+    padding: 0.25rem 0;
+}
+
+.cf-subtotal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 0;
+    margin-top: 0.5rem;
+    border-top: 2px solid #dee2e6;
+    font-weight: 700;
+    font-size: 0.9375rem;
+}
+
+.cf-summary {
+    margin-top: 1.5rem;
+    padding: 1.25rem;
+    background: #1a1a2e;
+    border-radius: 12px;
+    color: white;
+}
+
+.cf-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 1.5rem;
+}
+
+.cf-summary-item {
+    text-align: center;
+}
+
+.cf-summary-label {
+    display: block;
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.7;
+    margin-bottom: 0.25rem;
+}
+
+.cf-summary-value {
+    font-size: 1.125rem;
+    font-weight: 700;
+}
+
+.cf-summary-op {
+    font-size: 1.25rem;
+    font-weight: 700;
+    opacity: 0.5;
+}
+
+@media print {
+    .sidebar, .topbar, .no-print { display: none !important; }
+    .content { margin: 0 !important; padding: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+    .cf-section { background: #f8f9fa !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .cf-end-header { background: #1a1a2e !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .cf-summary { background: #1a1a2e !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+{% endblock %}

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>Invoices</h1>
+    </div>
+    <div class="page-header-right">
+        <a href="/invoices/new/" class="btn btn-primary">
+            <span class="btn-icon">+</span> New Invoice
+        </a>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="filter-tabs">
+    <a href="{% url 'invoices_list' %}" class="filter-tab {% if not filter_status %}active{% endif %}">All</a>
+    <a href="{% url 'invoices_list' %}?status=draft" class="filter-tab {% if filter_status == 'draft' %}active{% endif %}">Draft</a>
+    <a href="{% url 'invoices_list' %}?status=sent" class="filter-tab {% if filter_status == 'sent' %}active{% endif %}">Sent</a>
+    <a href="{% url 'invoices_list' %}?status=paid" class="filter-tab {% if filter_status == 'paid' %}active{% endif %}">Paid</a>
+    <a href="{% url 'invoices_list' %}?status=overdue" class="filter-tab {% if filter_status == 'overdue' %}active{% endif %}">Overdue</a>
+</div>
+
+<!-- Invoice Table -->
+<div class="card">
+    {% if invoices %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Number</th>
+                <th>Customer</th>
+                <th>Date</th>
+                <th>Due Date</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for invoice in invoices %}
+            <tr>
+                <td>
+                    <a href="{% url 'invoice_detail' invoice.id %}" class="table-link">
+                        {{ invoice.invoice_number }}
+                    </a>
+                </td>
+                <td>{{ invoice.customer.name }}</td>
+                <td>{{ invoice.date|date:"d/m/Y" }}</td>
+                <td>{{ invoice.due_date|date:"d/m/Y" }}</td>
+                <td class="amount">Rp {{ invoice.total|floatformat:0|stringformat:"d"|add_thousands_sep }}</td>
+                <td>
+                    {% if invoice.status == 'DRAFT' %}
+                    <span class="badge badge-gray">Draft</span>
+                    {% elif invoice.status == 'SENT' %}
+                    <span class="badge badge-blue">Sent</span>
+                    {% elif invoice.status == 'PARTIAL' %}
+                    <span class="badge badge-purple">Partial</span>
+                    {% elif invoice.status == 'PAID' %}
+                    <span class="badge badge-green">Paid</span>
+                    {% elif invoice.status == 'OVERDUE' %}
+                    <span class="badge badge-red">Overdue</span>
+                    {% endif %}
+                </td>
+                <td class="actions">
+                    <a href="{% url 'invoice_detail' invoice.id %}" class="btn btn-sm btn-secondary">View</a>
+                    {% if invoice.status == 'DRAFT' %}
+                    <a href="{% url 'invoice_edit' invoice.id %}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="{% url 'invoice_delete' invoice.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this invoice?')">Delete</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <div class="empty-state-icon">📄</div>
+        <h3>No invoices found</h3>
+        <p>Create your first invoice to get started.</p>
+        <a href="/invoices/new/" class="btn btn-primary">Create Invoice</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+{% load custom_filters %}
+
+{% block extra_head %}
+<style>
+    /* Account Type Badge Colors */
+    .badge-asset {
+        background: rgba(59, 130, 246, 0.1);
+        color: #2563eb;
+    }
+    .badge-liability {
+        background: rgba(139, 92, 246, 0.1);
+        color: #7c3aed;
+    }
+    .badge-equity {
+        background: rgba(234, 179, 8, 0.15);
+        color: #a16207;
+    }
+    .badge-revenue {
+        background: rgba(5, 150, 105, 0.1);
+        color: #059669;
+    }
+    .badge-expense {
+        background: rgba(220, 38, 38, 0.1);
+        color: #dc2626;
+    }
+
+    /* Account type styling in table */
+    .account-type-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 0.25rem 0.625rem;
+        border-radius: 6px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.025em;
+    }
+
+    /* Summary row */
+    .table-summary {
+        background: rgba(0, 0, 0, 0.02);
+        font-weight: 600;
+    }
+
+    .table-summary td {
+        border-top: 2px solid var(--border-color, #e5e7eb);
+    }
+
+    /* Account code styling */
+    .account-code {
+        font-family: 'Sora', monospace;
+        font-size: 0.875rem;
+        color: var(--text-secondary, #6b7280);
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        color: var(--text-secondary, #6b7280);
+    }
+    .empty-state-icon {
+        font-size: 3.5rem;
+        margin-bottom: 1rem;
+        opacity: 0.5;
+    }
+    .empty-state h3 {
+        font-size: 1.25rem;
+        font-weight: 600;
+        color: var(--text-primary, #111827);
+        margin: 0 0 0.5rem 0;
+    }
+    .empty-state p {
+        margin: 0 0 1.5rem 0;
+        font-size: 0.9375rem;
+    }
+
+    /* Actions column */
+    .actions {
+        white-space: nowrap;
+    }
+    .actions .btn {
+        margin-right: 0.25rem;
+    }
+    .actions .btn:last-child {
+        margin-right: 0;
+    }
+
+    /* Balance column */
+    .balance {
+        text-align: right;
+        font-family: 'Sora', sans-serif;
+    }
+
+    .balance.positive {
+        color: #059669;
+    }
+    .balance.negative {
+        color: #dc2626;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>Chart of Accounts</h1>
+        <p class="page-subtitle">Manage your company's account hierarchy</p>
+    </div>
+    <div class="page-header-right">
+        <a href="{% url 'account_create' %}" class="btn btn-primary">
+            <span class="btn-icon">+</span> New Account
+        </a>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="filter-tabs">
+    <a href="{% url 'account_list' %}" class="filter-tab {% if not selected_type %}active{% endif %}">
+        All
+    </a>
+    <a href="{% url 'account_list' %}?type=ASSET" class="filter-tab {% if selected_type == 'ASSET' %}active{% endif %}">
+        Asset
+    </a>
+    <a href="{% url 'account_list' %}?type=LIABILITY" class="filter-tab {% if selected_type == 'LIABILITY' %}active{% endif %}">
+        Liability
+    </a>
+    <a href="{% url 'account_list' %}?type=EQUITY" class="filter-tab {% if selected_type == 'EQUITY' %}active{% endif %}">
+        Equity
+    </a>
+    <a href="{% url 'account_list' %}?type=REVENUE" class="filter-tab {% if selected_type == 'REVENUE' %}active{% endif %}">
+        Revenue
+    </a>
+    <a href="{% url 'account_list' %}?type=EXPENSE" class="filter-tab {% if selected_type == 'EXPENSE' %}active{% endif %}">
+        Expense
+    </a>
+</div>
+
+<!-- Accounts Table -->
+<div class="card">
+    {% if accounts %}
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Code</th>
+                    <th>Name</th>
+                    <th>Type</th>
+                    <th>Parent</th>
+                    <th class="text-right">Balance</th>
+                    <th class="text-center">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for account in accounts %}
+                <tr>
+                    <td>
+                        <span class="account-code">{{ account.code }}</span>
+                    </td>
+                    <td>
+                        <a href="{% url 'account_edit' account.id %}" class="table-link">
+                            {{ account.name }}
+                        </a>
+                    </td>
+                    <td>
+                        <span class="account-type-badge badge-{{ account.account_type|lower }}">
+                            {{ account.get_account_type_display }}
+                        </span>
+                    </td>
+                    <td>
+                        {% if account.parent %}
+                            <span class="table-link">{{ account.parent.name }}</span>
+                        {% else %}
+                            <span style="color: var(--text-secondary, #9ca3af);">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="balance {% if account.balance >= 0 %}positive{% else %}negative{% endif %}">
+                        {{ account.balance|format_currency }}
+                    </td>
+                    <td class="actions text-center">
+                        <a href="{% url 'account_edit' account.id %}" class="btn btn-sm btn-secondary" title="Edit">
+                            <i data-lucide="pencil"></i>
+                        </a>
+                        {% if not account.journal_lines.exists %}
+                        <a href="{% url 'account_delete' account.id %}" class="btn btn-sm btn-danger"
+                           title="Delete"
+                           onclick="return confirm('Are you sure you want to delete {{ account.name }}?')">
+                            <i data-lucide="trash-2"></i>
+                        </a>
+                        {% else %}
+                        <span class="btn btn-sm" style="opacity: 0.4; cursor: not-allowed;" title="Cannot delete: has journal entries">
+                            <i data-lucide="trash-2"></i>
+                        </span>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr class="table-summary">
+                    <td colspan="4">
+                        <strong>Total Accounts: {{ accounts|length }}</strong>
+                    </td>
+                    <td class="balance">
+                        <strong>
+                            {% with total=accounts|length %}
+                            {% endwith %}
+                        </strong>
+                    </td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📊</div>
+        <h3>No accounts found</h3>
+        <p>
+            {% if selected_type %}
+                No {{ selected_type|lower }} accounts yet. Create your first one.
+            {% else %}
+                Create your first account to start building your chart of accounts.
+            {% endif %}
+        </p>
+        <a href="{% url 'account_create' %}" class="btn btn-primary">Create Account</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

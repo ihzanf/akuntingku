@@ -1,0 +1,413 @@
+{% extends 'base.html' %}
+{% load static %}
+{% load custom_filters %}
+
+{% block extra_head %}
+<style>
+    /* KPI Card Styles */
+    .kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    @media (max-width: 1024px) {
+        .kpi-grid {
+            grid-template-columns: repeat(2, 1fr);
+        }
+    }
+
+    @media (max-width: 640px) {
+        .kpi-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .kpi-card {
+        background: var(--card-bg, #fff);
+        border: 1px solid var(--border-color, #e5e7eb);
+        border-radius: 12px;
+        padding: 1.5rem;
+        transition: box-shadow 0.2s ease, transform 0.2s ease;
+    }
+
+    .kpi-card:hover {
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+        transform: translateY(-2px);
+    }
+
+    .kpi-card-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        margin-bottom: 0.75rem;
+    }
+
+    .kpi-label {
+        font-size: 0.875rem;
+        font-weight: 500;
+        color: var(--text-secondary, #6b7280);
+        margin: 0;
+    }
+
+    .kpi-icon {
+        width: 40px;
+        height: 40px;
+        border-radius: 10px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.25rem;
+    }
+
+    .kpi-icon.green { background: rgba(45, 125, 79, 0.1); }
+    .kpi-icon.red { background: rgba(192, 57, 43, 0.1); }
+    .kpi-icon.blue { background: rgba(59, 130, 246, 0.1); }
+    .kpi-icon.purple { background: rgba(139, 92, 246, 0.1); }
+
+    .kpi-value {
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--text-primary, #111827);
+        margin: 0 0 0.5rem 0;
+        font-family: 'Sora', sans-serif;
+    }
+
+    .kpi-trend {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        font-size: 0.8125rem;
+        font-weight: 500;
+        padding: 0.25rem 0.5rem;
+        border-radius: 6px;
+    }
+
+    .kpi-trend.up {
+        color: #059669;
+        background: rgba(5, 150, 105, 0.1);
+    }
+
+    .kpi-trend.down {
+        color: #dc2626;
+        background: rgba(220, 38, 38, 0.1);
+    }
+
+    .kpi-trend.neutral {
+        color: #6b7280;
+        background: rgba(107, 114, 128, 0.1);
+    }
+
+    /* Chart Section */
+    .chart-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-bottom: 2rem;
+    }
+
+    .chart-container {
+        position: relative;
+        height: 320px;
+        padding: 1rem;
+    }
+
+    /* Transactions Table */
+    .table-container {
+        overflow-x: auto;
+    }
+
+    .amount {
+        font-family: 'Sora', sans-serif;
+        font-weight: 500;
+    }
+
+    .amount.debit {
+        color: #dc2626;
+    }
+
+    .amount.credit {
+        color: #059669;
+    }
+
+    /* Empty state */
+    .empty-state {
+        text-align: center;
+        padding: 3rem 2rem;
+        color: var(--text-secondary, #6b7280);
+    }
+
+    .empty-state-icon {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        opacity: 0.6;
+    }
+
+    .empty-state h3 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: var(--text-primary, #111827);
+        margin: 0 0 0.5rem 0;
+    }
+
+    .empty-state p {
+        margin: 0 0 1.5rem 0;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Page Header -->
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>Dashboard</h1>
+        <p class="page-subtitle">
+            {% now "d F Y" %} — {{ active_company.name|default:"My Company" }}
+        </p>
+    </div>
+</div>
+
+<!-- KPI Cards -->
+<div class="kpi-grid">
+    <!-- Revenue Card -->
+    <div class="kpi-card">
+        <div class="kpi-card-header">
+            <p class="kpi-label">Revenue This Month</p>
+            <div class="kpi-icon green">📈</div>
+        </div>
+        <h2 class="kpi-value">{{ kpis.revenue_this_month|format_currency }}</h2>
+        <span class="kpi-trend up">
+            ↑ 12.5%
+            <span style="color: #6b7280; font-weight: 400;">vs last month</span>
+        </span>
+    </div>
+
+    <!-- Expenses Card -->
+    <div class="kpi-card">
+        <div class="kpi-card-header">
+            <p class="kpi-label">Expenses This Month</p>
+            <div class="kpi-icon red">📉</div>
+        </div>
+        <h2 class="kpi-value">{{ kpis.expenses_this_month|format_currency }}</h2>
+        <span class="kpi-trend down">
+            ↓ 3.2%
+            <span style="color: #6b7280; font-weight: 400;">vs last month</span>
+        </span>
+    </div>
+
+    <!-- Net Profit Card -->
+    <div class="kpi-card">
+        <div class="kpi-card-header">
+            <p class="kpi-label">Net Profit</p>
+            <div class="kpi-icon purple">💰</div>
+        </div>
+        <h2 class="kpi-value">{{ kpis.net_profit|format_currency }}</h2>
+        <span class="kpi-trend {% if kpis.net_profit >= 0 %}up{% else %}down{% endif %}">
+            {% if kpis.net_profit >= 0 %}↑{% else %}↓{% endif %}
+            {{ kpis.net_profit|format_currency }}
+        </span>
+    </div>
+
+    <!-- Outstanding Invoices Card -->
+    <div class="kpi-card">
+        <div class="kpi-card-header">
+            <p class="kpi-label">Outstanding Invoices</p>
+            <div class="kpi-icon blue">📋</div>
+        </div>
+        <h2 class="kpi-value">{{ kpis.outstanding_invoices|format_currency }}</h2>
+        <span class="kpi-trend neutral">
+            {{ kpis.outstanding_invoices|default:0|length|default:"0" }} invoices pending
+        </span>
+    </div>
+</div>
+
+<!-- Revenue vs Expenses Chart -->
+<div class="chart-grid">
+    <div class="card">
+        <div class="card-header">
+            <h3>Revenue vs Expenses</h3>
+            <span style="font-size: 0.8125rem; color: var(--text-secondary, #6b7280);">
+                Last 6 months
+            </span>
+        </div>
+        <div class="chart-container">
+            <canvas id="revenueExpenseChart"></canvas>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Transactions -->
+<div class="card">
+    <div class="card-header">
+        <h3>Recent Transactions</h3>
+        <a href="{% url 'journal_list' %}" class="btn btn-sm btn-secondary">View All</a>
+    </div>
+
+    {% if recent_entries %}
+    <div class="table-container">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Date</th>
+                    <th>Reference</th>
+                    <th>Description</th>
+                    <th>Account</th>
+                    <th class="text-right">Debit</th>
+                    <th class="text-right">Credit</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for entry in recent_entries %}
+                {% for line in entry.lines.all|slice:":1" %}
+                <tr>
+                    <td>{{ entry.date|date:"d/m/Y" }}</td>
+                    <td>
+                        <a href="{% url 'journal_detail' entry.id %}" class="table-link">
+                            {{ entry.reference|default:"—" }}
+                        </a>
+                    </td>
+                    <td>{{ entry.description|truncatechars:40 }}</td>
+                    <td>{{ line.account.name }}</td>
+                    <td class="amount text-right debit">
+                        {% if line.debit > 0 %}{{ line.debit|format_currency }}{% else %}—{% endif %}
+                    </td>
+                    <td class="amount text-right credit">
+                        {% if line.credit > 0 %}{{ line.credit|format_currency }}{% else %}—{% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <div class="empty-state-icon">📝</div>
+        <h3>No transactions yet</h3>
+        <p>Create your first journal entry to get started.</p>
+        <a href="{% url 'journal_create' %}" class="btn btn-primary">Create Journal Entry</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Format currency for tooltips
+    function formatCurrency(value) {
+        return 'Rp ' + value.toLocaleString('id-ID');
+    }
+
+    // Parse monthly data from context
+    const monthlyData = {{ monthly_data_json|safe }};
+
+    const ctx = document.getElementById('revenueExpenseChart').getContext('2d');
+    new Chart(ctx, {
+        type: 'bar',
+        data: {
+            labels: monthlyData.map(d => d.label),
+            datasets: [
+                {
+                    label: 'Revenue',
+                    data: monthlyData.map(d => parseFloat(d.revenue) || 0),
+                    backgroundColor: 'rgba(45, 125, 79, 0.85)',
+                    borderColor: 'rgba(45, 125, 79, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    borderSkipped: false,
+                },
+                {
+                    label: 'Expenses',
+                    data: monthlyData.map(d => parseFloat(d.expense) || 0),
+                    backgroundColor: 'rgba(192, 57, 43, 0.85)',
+                    borderColor: 'rgba(192, 57, 43, 1)',
+                    borderWidth: 1,
+                    borderRadius: 4,
+                    borderSkipped: false,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            animation: {
+                duration: 1000,
+                easing: 'easeOutQuart'
+            },
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: {
+                        padding: 20,
+                        usePointStyle: true,
+                        pointStyle: 'rectRounded',
+                        font: {
+                            family: "'Inter', sans-serif",
+                            size: 12
+                        }
+                    }
+                },
+                tooltip: {
+                    backgroundColor: 'rgba(17, 24, 39, 0.95)',
+                    titleFont: {
+                        family: "'Inter', sans-serif",
+                        size: 13,
+                        weight: '600'
+                    },
+                    bodyFont: {
+                        family: "'Inter', sans-serif",
+                        size: 12
+                    },
+                    padding: 12,
+                    cornerRadius: 8,
+                    callbacks: {
+                        label: function(context) {
+                            return context.dataset.label + ': ' + formatCurrency(context.raw);
+                        }
+                    }
+                }
+            },
+            scales: {
+                x: {
+                    grid: {
+                        display: false
+                    },
+                    ticks: {
+                        font: {
+                            family: "'Inter', sans-serif",
+                            size: 11
+                        }
+                    }
+                },
+                y: {
+                    beginAtZero: true,
+                    grid: {
+                        color: 'rgba(0, 0, 0, 0.05)'
+                    },
+                    ticks: {
+                        font: {
+                            family: "'Inter', sans-serif",
+                            size: 11
+                        },
+                        callback: function(value) {
+                            if (value >= 1000000) {
+                                return 'Rp ' + (value / 1000000).toFixed(1) + 'M';
+                            } else if (value >= 1000) {
+                                return 'Rp ' + (value / 1000).toFixed(0) + 'K';
+                            }
+                            return 'Rp ' + value;
+                        }
+                    }
+                }
+            }
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,300 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>{% if form.instance.id %}Edit Bill{% else %}New Bill{% endif %}</h1>
+    </div>
+</div>
+
+<form method="POST" action="" id="bill-form" class="form-page">
+    {% csrf_token %}
+
+    <div class="row">
+        <div class="col-8">
+            <!-- Bill Details -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3>Bill Details</h3>
+                </div>
+                <div class="card-body">
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="id_vendor">Vendor *</label>
+                            <select name="vendor" id="id_vendor" class="form-select" required>
+                                <option value="">Select Vendor</option>
+                                {% for vendor in vendors %}
+                                <option value="{{ vendor.id }}" {% if form.instance.vendor_id == vendor.id %}selected{% endif %}>
+                                    {{ vendor.name }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="form-group col-3">
+                            <label for="id_date">Date *</label>
+                            <input type="date" name="date" id="id_date" class="form-input" required
+                                   value="{{ form.instance.date|date:'Y-m-d'|default:date_today }}">
+                        </div>
+                        <div class="form-group col-3">
+                            <label for="id_due_date">Due Date *</label>
+                            <input type="date" name="due_date" id="id_due_date" class="form-input" required
+                                   value="{{ form.instance.due_date|date:'Y-m-d'|default:due_date_default }}">
+                        </div>
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group col-6">
+                            <label for="id_reference">Reference</label>
+                            <input type="text" name="reference" id="id_reference" class="form-input"
+                                   value="{{ form.instance.reference|default:"" }}"
+                                   placeholder="Vendor invoice number">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="id_notes">Notes</label>
+                        <textarea name="notes" id="id_notes" class="form-input" rows="3"
+                                  placeholder="Additional notes">{{ form.instance.notes|default:"" }}</textarea>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Line Items -->
+            <div class="card mb-3">
+                <div class="card-header">
+                    <h3>Line Items</h3>
+                </div>
+                <table class="table" id="line-items-table">
+                    <thead>
+                        <tr>
+                            <th>Description</th>
+                            <th>Account</th>
+                            <th>Qty</th>
+                            <th>Unit Price</th>
+                            <th class="text-right">Line Total</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="line-items-body">
+                        {% for item in form.instance.items.all %}
+                        <tr class="line-item" data-index="{{ forloop.counter0 }}">
+                            <td>
+                                <input type="text" name="item_description_{{ forloop.counter0 }}" class="form-input"
+                                       value="{{ item.description }}" required>
+                            </td>
+                            <td>
+                                <select name="item_account_{{ forloop.counter0 }}" class="form-select" required>
+                                    <option value="">Select</option>
+                                    {% for account in accounts %}
+                                    <option value="{{ account.id }}" {% if item.account_id == account.id %}selected{% endif %}>
+                                        {{ account.name }}
+                                    </option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" name="item_qty_{{ forloop.counter0 }}" class="form-input qty-input"
+                                       value="{{ item.quantity }}" min="1" step="0.01" required>
+                            </td>
+                            <td>
+                                <input type="number" name="item_price_{{ forloop.counter0 }}" class="form-input price-input"
+                                       value="{{ item.unit_price }}" min="0" step="0.01" required>
+                            </td>
+                            <td class="text-right">
+                                <span class="line-total">Rp {{ item.amount|floatformat:0|add_thousands_sep }}</span>
+                                <input type="hidden" name="item_total_{{ forloop.counter0 }}" class="line-total-input" value="{{ item.amount }}">
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-danger remove-line">x</button>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr class="line-item" data-index="0">
+                            <td>
+                                <input type="text" name="item_description_0" class="form-input" placeholder="Item description" required>
+                            </td>
+                            <td>
+                                <select name="item_account_0" class="form-select" required>
+                                    <option value="">Select Account</option>
+                                    {% for account in accounts %}
+                                    <option value="{{ account.id }}">{{ account.name }}</option>
+                                    {% endfor %}
+                                </select>
+                            </td>
+                            <td>
+                                <input type="number" name="item_qty_0" class="form-input qty-input" value="1" min="1" step="0.01" required>
+                            </td>
+                            <td>
+                                <input type="number" name="item_price_0" class="form-input price-input" placeholder="0" min="0" step="0.01" required>
+                            </td>
+                            <td class="text-right">
+                                <span class="line-total">Rp 0</span>
+                                <input type="hidden" name="item_total_0" class="line-total-input" value="0">
+                            </td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-danger remove-line">x</button>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+                <div class="card-footer">
+                    <button type="button" class="btn btn-secondary" id="add-line-btn">+ Add Line</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-4">
+            <!-- Summary Card -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>Summary</h3>
+                </div>
+                <div class="card-body">
+                    <div class="summary-item summary-total">
+                        <label>Total</label>
+                        <span class="amount" id="total-display">Rp 0</span>
+                        <input type="hidden" name="total" id="id_total" value="0">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Submit Buttons -->
+            <div class="card mt-3">
+                <div class="card-body">
+                    <button type="submit" class="btn btn-primary btn-block">Save Bill</button>
+                    <a href="{% url 'bills_list' %}" class="btn btn-secondary btn-block">Cancel</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</form>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    let lineIndex = {{ form.instance.items.count|default:1 }};
+    const accounts = [
+        {% for account in accounts %}
+        {id: {{ account.id }}, name: "{{ account.name|escapejs }}"},
+        {% endfor %}
+    ];
+
+    const lineItemsBody = document.getElementById('line-items-body');
+    const addLineBtn = document.getElementById('add-line-btn');
+
+    function formatCurrency(num) {
+        return 'Rp ' + Math.round(num).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function calculateLineTotal(row) {
+        const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+        const price = parseFloat(row.querySelector('.price-input').value) || 0;
+        const total = qty * price;
+
+        row.querySelector('.line-total').textContent = formatCurrency(total);
+        row.querySelector('.line-total-input').value = total;
+
+        return total;
+    }
+
+    function updateTotals() {
+        let total = 0;
+
+        document.querySelectorAll('.line-item').forEach(function(row) {
+            const qty = parseFloat(row.querySelector('.qty-input').value) || 0;
+            const price = parseFloat(row.querySelector('.price-input').value) || 0;
+            total += qty * price;
+        });
+
+        document.getElementById('total-display').textContent = formatCurrency(total);
+        document.getElementById('id_total').value = total;
+    }
+
+    function addLine() {
+        const newRow = document.createElement('tr');
+        newRow.className = 'line-item';
+        newRow.setAttribute('data-index', lineIndex);
+
+        let accountOptions = '<option value="">Select Account</option>';
+        accounts.forEach(function(acc) {
+            accountOptions += '<option value="' + acc.id + '">' + acc.name + '</option>';
+        });
+
+        newRow.innerHTML = `
+            <td>
+                <input type="text" name="item_description_${lineIndex}" class="form-input" placeholder="Item description" required>
+            </td>
+            <td>
+                <select name="item_account_${lineIndex}" class="form-select" required>
+                    ${accountOptions}
+                </select>
+            </td>
+            <td>
+                <input type="number" name="item_qty_${lineIndex}" class="form-input qty-input" value="1" min="1" step="0.01" required>
+            </td>
+            <td>
+                <input type="number" name="item_price_${lineIndex}" class="form-input price-input" placeholder="0" min="0" step="0.01" required>
+            </td>
+            <td class="text-right">
+                <span class="line-total">Rp 0</span>
+                <input type="hidden" name="item_total_${lineIndex}" class="line-total-input" value="0">
+            </td>
+            <td>
+                <button type="button" class="btn btn-sm btn-danger remove-line">x</button>
+            </td>
+        `;
+
+        lineItemsBody.appendChild(newRow);
+        lineIndex++;
+
+        attachLineEvents(newRow);
+    }
+
+    function attachLineEvents(row) {
+        row.querySelectorAll('.qty-input, .price-input').forEach(function(input) {
+            input.addEventListener('input', function() {
+                calculateLineTotal(row);
+                updateTotals();
+            });
+            input.addEventListener('change', function() {
+                calculateLineTotal(row);
+                updateTotals();
+            });
+        });
+
+        row.querySelector('.remove-line').addEventListener('click', function() {
+            const rows = lineItemsBody.querySelectorAll('.line-item');
+            if (rows.length > 1) {
+                row.remove();
+                updateTotals();
+            } else {
+                alert('At least one line item is required.');
+            }
+        });
+    }
+
+    // Attach events to existing rows
+    document.querySelectorAll('.line-item').forEach(attachLineEvents);
+
+    // Add line button
+    addLineBtn.addEventListener('click', addLine);
+
+    // Initial calculation
+    updateTotals();
+
+    // Form submission
+    document.getElementById('bill-form').addEventListener('submit', function() {
+        let itemCount = 0;
+        document.querySelectorAll('.line-item').forEach(function(row) {
+            const qty = row.querySelector('.qty-input').value;
+            const price = row.querySelector('.price-input').value;
+            if (qty && price) itemCount++;
+        });
+
+        let countInput = document.createElement('input');
+        countInput.type = 'hidden';
+        countInput.name = 'item_count';
+        countInput.value = itemCount;
+        this.appendChild(countInput);
+    });
+});
+</script>
+{% endblock %}

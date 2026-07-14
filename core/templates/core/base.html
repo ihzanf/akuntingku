@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Akuntingku - Professional accounting software for Indonesian businesses. Manage invoices, expenses, and financial reports with ease.">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block title %}{{ page_title|default:"Akuntingku" }}{% endblock %}</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💼</text></svg>">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+  <!-- App CSS -->
+  <link rel="stylesheet" href="/static/css/main.css">
+
+  <!-- Page-specific head content -->
+  {% block extra_head %}{% endblock %}
+</head>
+<body>
+  <!-- App Shell -->
+  <div class="app-shell">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <a href="/" class="sidebar-logo">
+          <span class="sidebar-logo-icon">💼</span>
+          <span class="sidebar-logo-text">Akuntingku</span>
+        </a>
+      </div>
+
+      <nav class="sidebar-nav">
+        {% for section in sidebar_menu %}
+        <div class="sidebar-section">
+          {% for item in section.items %}
+          <a href="{{ item.url }}" class="sidebar-link {% if request.path == item.url or not item.exact and request.path|starts_with:item.url %}active{% endif %}">
+            <i data-lucide="{{ item.icon }}"></i>
+            <span>{{ item.name }}</span>
+          </a>
+          {% endfor %}
+        </div>
+        {% endfor %}
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="company-badge">
+          <div class="company-badge-icon">🏢</div>
+          <div class="company-badge-info">
+            <div class="company-badge-name">{{ active_company.name|default:"My Company" }}</div>
+            <div class="company-badge-sub">Business Account</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="main-wrapper">
+      <!-- Topbar -->
+      <header class="topbar">
+        <button class="sidebar-toggle" id="sidebarToggle" aria-label="Toggle sidebar">
+          <i data-lucide="panel-left"></i>
+        </button>
+        <div class="topbar-breadcrumb">
+          <h1 class="topbar-title">{{ page_title|default:"Dashboard" }}</h1>
+        </div>
+        <div class="topbar-actions">
+          <span class="topbar-user">{{ user.get_full_name|default:user.username }}</span>
+          <a href="/logout/" class="topbar-btn" title="Logout">
+            <i data-lucide="log-out"></i>
+          </a>
+        </div>
+      </header>
+
+      <!-- Content -->
+      <main class="content">
+        {% if messages %}
+        <div class="messages">
+          {% for message in messages %}
+          <div class="alert alert-{{ message.tags }}">
+            <i data-lucide="{% if message.tags == 'success' %}check-circle{% elif message.tags == 'error' %}x-circle{% elif message.tags == 'warning' %}alert-triangle{% else %}info{% endif %}" class="alert-icon"></i>
+            {{ message }}
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+
+  <!-- App JS -->
+  <script src="/static/js/app.js"></script>
+
+  <!-- Lucide init -->
+  <script>
+    document.addEventListener("DOMContentLoaded", () => {
+      lucide.createIcons();
+    });
+  </script>
+
+  <!-- Page-specific scripts -->
+  {% block extra_js %}{% endblock %}
+</body>
+</html>

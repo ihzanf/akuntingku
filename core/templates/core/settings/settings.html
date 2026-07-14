@@ -1,0 +1,70 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Settings - Akuntingku{% endblock %}
+
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="settings-page">
+    <p class="page-subtitle">Configure your accounting preferences and company information</p>
+
+    <div class="settings-grid">
+        {# Company Settings #}
+        <a href="{% url 'company-settings' %}" class="settings-card">
+            <div class="settings-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="2" y="7" width="20" height="14" rx="2" ry="2"></rect>
+                    <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"></path>
+                </svg>
+            </div>
+            <h3 class="settings-card-title">Company Settings</h3>
+            <p class="settings-card-desc">Business name, address, logo, and contact details</p>
+            <span class="settings-card-arrow">→</span>
+        </a>
+
+        {# Taxes #}
+        <a href="{% url 'tax-list' %}" class="settings-card">
+            <div class="settings-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <line x1="19" y1="5" x2="5" y2="19"></line>
+                    <circle cx="6.5" cy="6.5" r="2.5"></circle>
+                    <circle cx="17.5" cy="17.5" r="2.5"></circle>
+                </svg>
+            </div>
+            <h3 class="settings-card-title">Taxes</h3>
+            <p class="settings-card-desc">Manage tax rates (PPN, PPh, etc.)</p>
+            <span class="settings-card-arrow">→</span>
+        </a>
+
+        {# Currencies #}
+        <a href="{% url 'currency-list' %}" class="settings-card">
+            <div class="settings-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"></circle>
+                    <path d="M12 6v12"></path>
+                    <path d="M15.5 9.4a4 4 0 1 0 0 5.2H8.5a4 4 0 1 0 0-5.2"></path>
+                </svg>
+            </div>
+            <h3 class="settings-card-title">Currencies</h3>
+            <p class="settings-card-desc">Set base currency and exchange rates</p>
+            <span class="settings-card-arrow">→</span>
+        </a>
+
+        {# Users & Access — placeholder #}
+        <div class="settings-card settings-card-disabled">
+            <div class="settings-card-icon">
+                <svg xmlns="http://www.w3.org/2000/svg" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                    <circle cx="9" cy="7" r="4"></circle>
+                    <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                    <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                </svg>
+            </div>
+            <h3 class="settings-card-title">Users & Access</h3>
+            <p class="settings-card-desc">Team members and permissions <span class="badge badge-gray" style="font-size: 0.65rem; vertical-align: middle;">Coming Soon</span></p>
+            <span class="settings-card-arrow" style="opacity: 0.3;">→</span>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,291 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Profit & Loss - Akuntingku{% endblock %}
+
+{% block page_title %}Profit & Loss{% endblock %}
+
+{% block actions %}
+<button onclick="window.print()" class="btn btn-secondary no-print">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+    </svg>
+    Print
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="profit-loss-page">
+    {# Date Range Filter #}
+    <div class="card mb-4 no-print">
+        <div class="card-body">
+            <form method="GET" action="{% url 'profit-loss' %}" class="date-range-form">
+                <div class="date-range-inputs">
+                    <div class="date-input-group">
+                        <label class="form-label">From</label>
+                        <input type="date" name="start_date" class="form-input" value="{{ start_date }}" required>
+                    </div>
+                    <span class="date-range-separator">—</span>
+                    <div class="date-input-group">
+                        <label class="form-label">To</label>
+                        <input type="date" name="end_date" class="form-input" value="{{ end_date }}" required>
+                    </div>
+                </div>
+                <button type="submit" class="btn btn-primary">Apply</button>
+            </form>
+        </div>
+    </div>
+
+    {# Report Card #}
+    <div class="card">
+        <div class="card-header">
+            <div>
+                <h5 class="mb-0">Profit & Loss Statement</h5>
+                <small class="text-muted">{{ start_date|date:"d M Y" }} — {{ end_date|date:"d M Y" }}</small>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="pl-sections">
+                {# === REVENUE === #}
+                <div class="pl-section">
+                    <div class="pl-section-header pl-revenue">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="12" y1="1" x2="12" y2="23"></line>
+                            <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path>
+                        </svg>
+                        <h4>Revenue</h4>
+                    </div>
+                    <div class="pl-account-list">
+                        {% for account in revenue_accounts %}
+                            <div class="pl-account-row">
+                                <span class="pl-account-name">{{ account.code }} — {{ account.name }}</span>
+                                <span class="pl-account-amount text-success">{{ account.balance|format_rupiah }}</span>
+                            </div>
+                        {% empty %}
+                            <div class="pl-empty">No revenue accounts with activity in this period.</div>
+                        {% endfor %}
+                    </div>
+                    <div class="pl-subtotal pl-subtotal-revenue">
+                        <span>Total Revenue</span>
+                        <span class="text-success">{{ total_revenue|format_rupiah }}</span>
+                    </div>
+                </div>
+
+                {# === EXPENSES === #}
+                <div class="pl-section">
+                    <div class="pl-section-header pl-expense">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                            <polyline points="7 10 12 15 17 10"></polyline>
+                            <line x1="12" y1="15" x2="12" y2="3"></line>
+                        </svg>
+                        <h4>Expenses</h4>
+                    </div>
+                    <div class="pl-account-list">
+                        {% for account in expense_accounts %}
+                            <div class="pl-account-row">
+                                <span class="pl-account-name">{{ account.code }} — {{ account.name }}</span>
+                                <span class="pl-account-amount text-danger">{{ account.balance|format_rupiah }}</span>
+                            </div>
+                        {% empty %}
+                            <div class="pl-empty">No expense accounts with activity in this period.</div>
+                        {% endfor %}
+                    </div>
+                    <div class="pl-subtotal pl-subtotal-expense">
+                        <span>Total Expenses</span>
+                        <span class="text-danger">{{ total_expenses|format_rupiah }}</span>
+                    </div>
+                </div>
+            </div>
+
+            {# Net Profit Summary #}
+            <div class="pl-summary">
+                <div class="pl-summary-row">
+                    <div class="pl-summary-item">
+                        <span class="pl-summary-label">Total Revenue</span>
+                        <span class="pl-summary-value text-success">{{ total_revenue|format_rupiah }}</span>
+                    </div>
+                    <div class="pl-summary-item">
+                        <span class="pl-summary-label">Total Expenses</span>
+                        <span class="pl-summary-value text-danger">{{ total_expenses|format_rupiah }}</span>
+                    </div>
+                    <div class="pl-summary-divider"></div>
+                    <div class="pl-summary-item pl-net-profit">
+                        <span class="pl-summary-label">Net {% if net_profit >= 0 %}Profit{% else %}Loss{% endif %}</span>
+                        <span class="pl-summary-value {% if net_profit >= 0 %}text-success{% else %}text-danger{% endif %}">
+                            {{ net_profit|format_rupiah }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.pl-sections {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2rem;
+}
+
+.pl-section {
+    background: #f8f9fa;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.pl-section-header {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 1rem 1.25rem;
+    font-family: 'Sora', sans-serif;
+}
+
+.pl-section-header h4 {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+}
+
+.pl-revenue {
+    background: linear-gradient(135deg, #d4edda, #c3e6cb);
+    color: #155724;
+}
+
+.pl-expense {
+    background: linear-gradient(135deg, #f8d7da, #f5c6cb);
+    color: #721c24;
+}
+
+.pl-account-list {
+    padding: 0.75rem 1.25rem;
+    min-height: 100px;
+}
+
+.pl-account-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 0.875rem;
+}
+
+.pl-account-row:last-child {
+    border-bottom: none;
+}
+
+.pl-account-name {
+    color: #495057;
+}
+
+.pl-account-amount {
+    font-weight: 600;
+}
+
+.pl-empty {
+    color: #adb5bd;
+    font-style: italic;
+    font-size: 0.875rem;
+    padding: 1rem 0;
+    text-align: center;
+}
+
+.pl-subtotal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.75rem 1.25rem;
+    font-weight: 700;
+    font-size: 0.9375rem;
+    border-top: 2px solid rgba(0,0,0,0.1);
+}
+
+.pl-summary {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    background: #1a1a2e;
+    border-radius: 12px;
+    color: white;
+}
+
+.pl-summary-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2.5rem;
+}
+
+.pl-summary-item {
+    text-align: center;
+}
+
+.pl-summary-label {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.7;
+    margin-bottom: 0.25rem;
+}
+
+.pl-summary-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.pl-summary-divider {
+    width: 1px;
+    height: 40px;
+    background: rgba(255,255,255,0.2);
+}
+
+.pl-net-profit {
+    min-width: 160px;
+}
+
+.pl-net-profit .pl-summary-value {
+    font-size: 1.5rem;
+}
+
+@media (max-width: 768px) {
+    .pl-sections {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media print {
+    .sidebar,
+    .topbar,
+    .no-print {
+        display: none !important;
+    }
+
+    .content {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+    }
+
+    .pl-section {
+        background: #f8f9fa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .pl-summary {
+        background: #1a1a2e !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+}
+</style>
+{% endblock %}

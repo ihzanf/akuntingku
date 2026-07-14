@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="page-header">
+    <div class="page-header-left">
+        <h1>Bills</h1>
+    </div>
+    <div class="page-header-right">
+        <a href="/bills/new/" class="btn btn-primary">
+            <span class="btn-icon">+</span> New Bill
+        </a>
+    </div>
+</div>
+
+<!-- Filter Tabs -->
+<div class="filter-tabs">
+    <a href="{% url 'bills_list' %}" class="filter-tab {% if not filter_status %}active{% endif %}">All</a>
+    <a href="{% url 'bills_list' %}?status=draft" class="filter-tab {% if filter_status == 'draft' %}active{% endif %}">Draft</a>
+    <a href="{% url 'bills_list' %}?status=received" class="filter-tab {% if filter_status == 'received' %}active{% endif %}">Received</a>
+    <a href="{% url 'bills_list' %}?status=paid" class="filter-tab {% if filter_status == 'paid' %}active{% endif %}">Paid</a>
+</div>
+
+<!-- Bills Table -->
+<div class="card">
+    {% if bills %}
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Number</th>
+                <th>Vendor</th>
+                <th>Date</th>
+                <th>Due Date</th>
+                <th>Total</th>
+                <th>Status</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for bill in bills %}
+            <tr>
+                <td>
+                    <a href="{% url 'bill_detail' bill.id %}" class="table-link">
+                        {{ bill.bill_number }}
+                    </a>
+                </td>
+                <td>{{ bill.vendor.name }}</td>
+                <td>{{ bill.date|date:"d/m/Y" }}</td>
+                <td>{{ bill.due_date|date:"d/m/Y" }}</td>
+                <td class="amount">Rp {{ bill.total|floatformat:0|add_thousands_sep }}</td>
+                <td>
+                    {% if bill.status == 'DRAFT' %}
+                    <span class="badge badge-gray">Draft</span>
+                    {% elif bill.status == 'RECEIVED' %}
+                    <span class="badge badge-blue">Received</span>
+                    {% elif bill.status == 'PARTIAL' %}
+                    <span class="badge badge-purple">Partial</span>
+                    {% elif bill.status == 'PAID' %}
+                    <span class="badge badge-green">Paid</span>
+                    {% elif bill.status == 'OVERDUE' %}
+                    <span class="badge badge-red">Overdue</span>
+                    {% endif %}
+                </td>
+                <td class="actions">
+                    <a href="{% url 'bill_detail' bill.id %}" class="btn btn-sm btn-secondary">View</a>
+                    {% if bill.status == 'DRAFT' %}
+                    <a href="{% url 'bill_edit' bill.id %}" class="btn btn-sm btn-secondary">Edit</a>
+                    <a href="{% url 'bill_delete' bill.id %}" class="btn btn-sm btn-danger" onclick="return confirm('Are you sure you want to delete this bill?')">Delete</a>
+                    {% endif %}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <!-- Empty State -->
+    <div class="empty-state">
+        <div class="empty-state-icon">📋</div>
+        <h3>No bills found</h3>
+        <p>Create your first bill to track expenses.</p>
+        <a href="/bills/new/" class="btn btn-primary">Create Bill</a>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

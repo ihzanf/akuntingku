@@ -1,0 +1,139 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}{% if form.instance.pk %}Edit Contact — {{ form.instance.name }}{% else %}New Contact{% endif %} - Akuntingku{% endblock %}
+
+{% block page_title %}{% if form.instance.pk %}Edit Contact — {{ form.instance.name }}{% else %}New Contact{% endif %}{% endblock %}
+
+{% block content %}
+<div class="contact-form-page">
+    <div class="row justify-content-center">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">
+                        {% if form.instance.pk %}
+                            Edit Contact
+                        {% else %}
+                            New Contact
+                        {% endif %}
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action=".">
+                        {% csrf_token %}
+
+                        {# Contact Type #}
+                        <div class="form-group mb-3">
+                            <label class="form-label">Contact Type <span class="text-danger">*</span></label>
+                            <div class="type-selector">
+                                <label class="type-option">
+                                    <input type="radio" name="contact_type" value="CUSTOMER" {% if form.contact_type.value == 'CUSTOMER' %}checked{% endif %} required>
+                                    <span class="type-card">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
+                                            <circle cx="12" cy="7" r="4"></circle>
+                                        </svg>
+                                        Customer
+                                    </span>
+                                </label>
+                                <label class="type-option">
+                                    <input type="radio" name="contact_type" value="VENDOR" {% if form.contact_type.value == 'VENDOR' %}checked{% endif %}>
+                                    <span class="type-card">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <rect x="1" y="3" width="15" height="13"></rect>
+                                            <polygon points="16 8 20 8 23 11 23 16 16 16 16 8"></polygon>
+                                            <circle cx="5.5" cy="18.5" r="2.5"></circle>
+                                            <circle cx="18.5" cy="18.5" r="2.5"></circle>
+                                        </svg>
+                                        Vendor
+                                    </span>
+                                </label>
+                                <label class="type-option">
+                                    <input type="radio" name="contact_type" value="BOTH" {% if form.contact_type.value == 'BOTH' %}checked{% endif %}>
+                                    <span class="type-card">
+                                        <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                            <polyline points="17 1 21 5 17 9"></polyline>
+                                            <path d="M3 11V9a4 4 0 0 1 4-4h14"></path>
+                                            <polyline points="7 23 3 19 7 15"></polyline>
+                                            <path d="M21 13v2a4 4 0 0 1-4 4H3"></path>
+                                        </svg>
+                                        Both
+                                    </span>
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            {# Name #}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Name <span class="text-danger">*</span></label>
+                                <input type="text" name="name" class="form-input" value="{{ form.name.value|default:'' }}" placeholder="Full name" required>
+                                {% if form.name.errors %}
+                                    <div class="text-danger mt-1">{{ form.name.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            {# Company Name #}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Company Name</label>
+                                <input type="text" name="company_name" class="form-input" value="{{ form.company_name.value|default:'' }}" placeholder="Business / company name">
+                            </div>
+                        </div>
+
+                        <div class="row">
+                            {# Email #}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Email</label>
+                                <input type="email" name="email" class="form-input" value="{{ form.email.value|default:'' }}" placeholder="email@example.com">
+                                {% if form.email.errors %}
+                                    <div class="text-danger mt-1">{{ form.email.errors.0 }}</div>
+                                {% endif %}
+                            </div>
+
+                            {# Phone #}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Phone</label>
+                                <input type="text" name="phone" class="form-input" value="{{ form.phone.value|default:'' }}" placeholder="+62 xxx xxxx xxxx">
+                            </div>
+                        </div>
+
+                        {# Address #}
+                        <div class="form-group mb-3">
+                            <label class="form-label">Address</label>
+                            <textarea name="address" class="form-input" rows="3" placeholder="Full address">{{ form.address.value|default:'' }}</textarea>
+                        </div>
+
+                        <div class="row">
+                            {# Tax ID #}
+                            <div class="col-md-6 mb-3">
+                                <label class="form-label">Tax ID / NPWP</label>
+                                <input type="text" name="tax_id" class="form-input" value="{{ form.tax_id.value|default:'' }}" placeholder="Tax identification number">
+                            </div>
+                        </div>
+
+                        {# Notes #}
+                        <div class="form-group mb-4">
+                            <label class="form-label">Notes</label>
+                            <textarea name="notes" class="form-input" rows="3" placeholder="Additional notes about this contact">{{ form.notes.value|default:'' }}</textarea>
+                        </div>
+
+                        <hr class="my-4">
+
+                        <div class="d-flex justify-content-between">
+                            <a href="{% url 'contact-list' %}" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary">
+                                {% if form.instance.pk %}
+                                    Save Changes
+                                {% else %}
+                                    Create Contact
+                                {% endif %}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

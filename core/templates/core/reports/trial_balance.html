@@ -1,0 +1,183 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Trial Balance - Akuntingku{% endblock %}
+
+{% block page_title %}Trial Balance{% endblock %}
+
+{% block actions %}
+<button onclick="window.print()" class="btn btn-secondary no-print">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+    </svg>
+    Print
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="trial-balance-page">
+    {# Date Filter #}
+    <div class="card mb-4 no-print">
+        <div class="card-body">
+            <form method="GET" action="{% url 'trial-balance' %}" class="date-filter-form">
+                <label class="form-label me-2">As of:</label>
+                <input type="date" name="as_of" class="form-input" value="{{ as_of }}" style="width: auto;" required>
+                <button type="submit" class="btn btn-primary">Apply</button>
+            </form>
+        </div>
+    </div>
+
+    {# Report Card #}
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0">Trial Balance</h5>
+                    <small class="text-muted">As of {{ as_of|date:"d F Y" }}</small>
+                </div>
+                {% if is_balanced %}
+                    <span class="badge badge-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        Balanced
+                    </span>
+                {% else %}
+                    <span class="badge badge-danger">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="15" y1="9" x2="9" y2="15"></line>
+                            <line x1="9" y1="9" x2="15" y2="15"></line>
+                        </svg>
+                        Unbalanced
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            {% if accounts %}
+            <div class="table-responsive">
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th>Account Code</th>
+                            <th>Account Name</th>
+                            <th class="text-right">Debit</th>
+                            <th class="text-right">Credit</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for account in accounts %}
+                        <tr>
+                            <td class="font-mono">{{ account.code }}</td>
+                            <td>{{ account.name }}</td>
+                            <td class="text-right {% if account.debit > 0 %}text-primary font-medium{% endif %}">
+                                {% if account.debit > 0 %}{{ account.debit|format_rupiah }}{% else %}—{% endif %}
+                            </td>
+                            <td class="text-right {% if account.credit > 0 %}text-danger font-medium{% endif %}">
+                                {% if account.credit > 0 %}{{ account.credit|format_rupiah }}{% else %}—{% endif %}
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                    <tfoot>
+                        <tr class="tb-totals">
+                            <td colspan="2"><strong>Totals</strong></td>
+                            <td class="text-right">
+                                <strong class="text-primary">{{ total_debit|format_rupiah }}</strong>
+                            </td>
+                            <td class="text-right">
+                                <strong class="text-danger">{{ total_credit|format_rupiah }}</strong>
+                            </td>
+                        </tr>
+                    </tfoot>
+                </table>
+            </div>
+
+            {# Balance Check #}
+            <div class="tb-balance-check {% if is_balanced %}tb-balanced{% else %}tb-unbalanced{% endif %}">
+                {% if is_balanced %}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                    </svg>
+                    <span>Trial Balance is balanced — Total Debits ({{ total_debit|format_rupiah }}) equals Total Credits ({{ total_credit|format_rupiah }})</span>
+                {% else %}
+                    <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <circle cx="12" cy="12" r="10"></circle>
+                        <line x1="12" y1="8" x2="12" y2="12"></line>
+                        <line x1="12" y1="16" x2="12.01" y2="16"></line>
+                    </svg>
+                    <span>Trial Balance is unbalanced — Difference: {{ difference|format_rupiah }}</span>
+                {% endif %}
+            </div>
+            {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                        <polyline points="14 2 14 8 20 8"></polyline>
+                        <line x1="16" y1="13" x2="8" y2="13"></line>
+                        <line x1="16" y1="17" x2="8" y2="17"></line>
+                        <polyline points="10 9 9 9 8 9"></polyline>
+                    </svg>
+                </div>
+                <h3>No accounts yet</h3>
+                <p>Create accounts and record transactions to generate a trial balance.</p>
+                <a href="{% url 'account-list' %}" class="btn btn-primary">Manage Accounts</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+</div>
+
+<style>
+.tb-totals {
+    background: #f8f9fa;
+    border-top: 2px solid #dee2e6;
+}
+
+.tb-totals td {
+    padding: 0.875rem 1rem;
+}
+
+.tb-balance-check {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin-top: 1.5rem;
+    padding: 1rem 1.25rem;
+    border-radius: 8px;
+    font-weight: 600;
+    font-size: 0.9375rem;
+}
+
+.tb-balanced {
+    background: #d4edda;
+    color: #155724;
+    border: 1px solid #c3e6cb;
+}
+
+.tb-unbalanced {
+    background: #f8d7da;
+    color: #721c24;
+    border: 1px solid #f5c6cb;
+}
+
+.font-mono {
+    font-family: 'JetBrains Mono', 'Fira Code', monospace;
+    font-size: 0.875rem;
+}
+
+@media print {
+    .sidebar, .topbar, .no-print { display: none !important; }
+    .content { margin: 0 !important; padding: 0 !important; }
+    .card { box-shadow: none !important; border: 1px solid #dee2e6 !important; }
+    .tb-totals { background: #f8f9fa !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tb-balanced { background: #d4edda !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .tb-unbalanced { background: #f8d7da !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
+</style>
+{% endblock %}

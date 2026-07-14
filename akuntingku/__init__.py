@@ -1,0 +1,1 @@
+# Akuntingku — Django project package

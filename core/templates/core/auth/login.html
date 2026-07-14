@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Akuntingku - Professional accounting software for Indonesian businesses.">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Login - Akuntingku</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>💼</text></svg>">
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Sora:wght@400;600;700&display=swap" rel="stylesheet">
+
+  <style>
+    /* === CSS Variables === */
+    :root {
+      --bg: #FAFAF8;
+      --surface: #FFFFFF;
+      --surface-alt: #F3F1EC;
+      --text: #2C2C2C;
+      --text-secondary: #6B6357;
+      --text-muted: #9C9590;
+      --gold: #C9A84C;
+      --gold-light: #F5EDD4;
+      --green: #2D7D4F;
+      --green-light: #D4EDDF;
+      --red: #C0392B;
+      --red-light: #FADDD9;
+      --blue: #2563EB;
+      --blue-light: #DBEAFE;
+      --border: #E5E1D8;
+      --border-strong: #D1CBC0;
+      --shadow: 0 1px 3px rgba(44,44,44,0.06), 0 1px 2px rgba(44,44,44,0.04);
+      --shadow-md: 0 4px 12px rgba(44,44,44,0.08), 0 2px 4px rgba(44,44,44,0.04);
+      --shadow-lg: 0 12px 40px rgba(44,44,44,0.12), 0 4px 12px rgba(44,44,44,0.06);
+      --radius: 8px;
+      --radius-sm: 4px;
+      --radius-lg: 12px;
+    }
+
+    /* === Reset & Base === */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+    }
+
+    /* === Login Page Layout === */
+    .login-page {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: linear-gradient(135deg, var(--bg) 0%, var(--surface-alt) 100%);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* === Decorative Background === */
+    .login-page::before {
+      content: '';
+      position: absolute;
+      top: -50%;
+      right: -20%;
+      width: 60%;
+      height: 100%;
+      background: radial-gradient(circle, var(--gold-light) 0%, transparent 70%);
+      opacity: 0.5;
+      pointer-events: none;
+    }
+
+    .login-page::after {
+      content: '';
+      position: absolute;
+      bottom: -30%;
+      left: -10%;
+      width: 50%;
+      height: 80%;
+      background: radial-gradient(circle, var(--blue-light) 0%, transparent 70%);
+      opacity: 0.3;
+      pointer-events: none;
+    }
+
+    /* === Login Card === */
+    .login-card {
+      background: var(--surface);
+      border-radius: 16px;
+      box-shadow: var(--shadow-lg);
+      max-width: 420px;
+      width: 100%;
+      padding: 48px 40px;
+      position: relative;
+      z-index: 1;
+      animation: fadeInUp 0.5s ease;
+    }
+
+    @keyframes fadeInUp {
+      from {
+        opacity: 0;
+        transform: translateY(20px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    /* === Logo & Branding === */
+    .login-logo {
+      text-align: center;
+      margin-bottom: 32px;
+    }
+
+    .login-logo-icon {
+      width: 64px;
+      height: 64px;
+      background: linear-gradient(135deg, var(--gold) 0%, #B8943D 100%);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin: 0 auto 16px;
+      font-size: 32px;
+      box-shadow: 0 4px 12px rgba(201, 168, 76, 0.3);
+    }
+
+    .login-logo-text {
+      font-family: 'Sora', sans-serif;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--text);
+      letter-spacing: -0.02em;
+    }
+
+    .login-subtitle {
+      font-size: 14px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    /* === Form Styles === */
+    .login-form {
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+    }
+
+    .form-label.required::after {
+      content: " *";
+      color: var(--gold);
+    }
+
+    .form-input {
+      width: 100%;
+      padding: 12px 16px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-family: 'Inter', sans-serif;
+      color: var(--text);
+      background: var(--surface);
+      transition: all 150ms ease;
+    }
+
+    .form-input:focus {
+      outline: none;
+      border-color: var(--gold);
+      box-shadow: 0 0 0 3px rgba(201, 168, 76, 0.15);
+    }
+
+    .form-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .form-input.error {
+      border-color: var(--red);
+    }
+
+    .form-error {
+      font-size: 12px;
+      color: var(--red);
+      margin-top: 4px;
+    }
+
+    /* === Remember Me & Forgot === */
+    .form-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .remember-me {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+
+    .remember-me input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--gold);
+      cursor: pointer;
+    }
+
+    .remember-me span {
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .forgot-link {
+      font-size: 13px;
+      color: var(--gold);
+      font-weight: 500;
+      transition: color 150ms ease;
+    }
+
+    .forgot-link:hover {
+      color: #B8943D;
+      text-decoration: underline;
+    }
+
+    /* === Submit Button === */
+    .btn-login {
+      width: 100%;
+      padding: 14px 24px;
+      background: linear-gradient(135deg, var(--text) 0%, #1a1a1a 100%);
+      color: white;
+      border: none;
+      border-radius: var(--radius-sm);
+      font-size: 14px;
+      font-weight: 600;
+      font-family: 'Inter', sans-serif;
+      cursor: pointer;
+      transition: all 200ms ease;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-top: 8px;
+    }
+
+    .btn-login:hover {
+      background: linear-gradient(135deg, #1a1a1a 0%, #000 100%);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(44, 44, 44, 0.2);
+    }
+
+    .btn-login:active {
+      transform: translateY(0);
+    }
+
+    .btn-login:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* === Error Messages === */
+    .messages {
+      margin-bottom: 20px;
+    }
+
+    .alert {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius);
+      font-size: 13px;
+      font-weight: 500;
+    }
+
+    .alert-error {
+      background: var(--red-light);
+      color: var(--red);
+      border: 1px solid var(--red);
+    }
+
+    .alert-success {
+      background: var(--green-light);
+      color: var(--green);
+      border: 1px solid var(--green);
+    }
+
+    .alert-icon {
+      width: 16px;
+      height: 16px;
+      flex-shrink: 0;
+    }
+
+    /* === Divider === */
+    .login-divider {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin: 24px 0;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .login-divider::before,
+    .login-divider::after {
+      content: '';
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+
+    /* === Footer === */
+    .login-footer {
+      text-align: center;
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border);
+    }
+
+    .login-footer-text {
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+
+    .login-footer-link {
+      color: var(--gold);
+      font-weight: 500;
+      transition: color 150ms ease;
+    }
+
+    .login-footer-link:hover {
+      color: #B8943D;
+      text-decoration: underline;
+    }
+
+    /* === Demo Credentials === */
+    .demo-box {
+      background: var(--surface-alt);
+      border-radius: var(--radius);
+      padding: 16px;
+      margin-top: 24px;
+    }
+
+    .demo-title {
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-muted);
+      margin-bottom: 12px;
+    }
+
+    .demo-credentials {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .demo-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+    }
+
+    .demo-label {
+      color: var(--text-secondary);
+    }
+
+    .demo-value {
+      font-family: monospace;
+      color: var(--text);
+      background: var(--surface);
+      padding: 2px 8px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border);
+    }
+
+    /* === Responsive === */
+    @media (max-width: 480px) {
+      .login-card {
+        padding: 32px 24px;
+      }
+
+      .login-logo-icon {
+        width: 56px;
+        height: 56px;
+        font-size: 28px;
+      }
+
+      .login-logo-text {
+        font-size: 24px;
+      }
+
+      .form-row {
+        flex-direction: column;
+        align-items: flex-start;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="login-page">
+    <div class="login-card">
+      <!-- Logo -->
+      <div class="login-logo">
+        <div class="login-logo-icon">💼</div>
+        <div class="login-logo-text">Akuntingku</div>
+        <div class="login-subtitle">Professional Accounting Made Simple</div>
+      </div>
+
+      <!-- Messages -->
+      {% if messages %}
+      <div class="messages">
+        {% for message in messages %}
+        <div class="alert alert-{{ message.tags }}">
+          <svg class="alert-icon" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            {% if message.tags == 'error' %}
+            <circle cx="12" cy="12" r="10"></circle>
+            <line x1="15" y1="9" x2="9" y2="15"></line>
+            <line x1="9" y1="9" x2="15" y2="15"></line>
+            {% else %}
+            <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+            <polyline points="22 4 12 14.01 9 11.01"></polyline>
+            {% endif %}
+          </svg>
+          {{ message }}
+        </div>
+        {% endfor %}
+      </div>
+      {% endif %}
+
+      <!-- Login Form -->
+      <form method="post" class="login-form" action="/login/">
+        {% csrf_token %}
+
+        <div class="form-group">
+          <label for="id_username" class="form-label required">Username</label>
+          <input
+            type="text"
+            name="username"
+            id="id_username"
+            class="form-input"
+            placeholder="Enter your username"
+            required
+            autofocus
+          >
+          {% if form.username.errors %}
+          <div class="form-error">{{ form.username.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-group">
+          <label for="id_password" class="form-label required">Password</label>
+          <input
+            type="password"
+            name="password"
+            id="id_password"
+            class="form-input"
+            placeholder="Enter your password"
+            required
+          >
+          {% if form.password.errors %}
+          <div class="form-error">{{ form.password.errors.0 }}</div>
+          {% endif %}
+        </div>
+
+        <div class="form-row">
+          <label class="remember-me">
+            <input type="checkbox" name="remember_me" id="id_remember_me">
+            <span>Remember me</span>
+          </label>
+          <a href="{% url 'password_reset' %}" class="forgot-link">Forgot password?</a>
+        </div>
+
+        <button type="submit" class="btn-login">
+          <span>Sign In</span>
+          <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="5" y1="12" x2="19" y2="12"></line>
+            <polyline points="12 5 19 12 12 19"></polyline>
+          </svg>
+        </button>
+      </form>
+
+      <!-- Demo Credentials (remove in production) -->
+      <div class="demo-box">
+        <div class="demo-title">Demo Credentials</div>
+        <div class="demo-credentials">
+          <div class="demo-item">
+            <span class="demo-label">Username:</span>
+            <span class="demo-value">admin</span>
+          </div>
+          <div class="demo-item">
+            <span class="demo-label">Password:</span>
+            <span class="demo-value">admin123</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Footer -->
+      <div class="login-footer">
+        <p class="login-footer-text">
+          Don't have an account?
+          <a href="{% url 'signup' %}" class="login-footer-link">Sign up</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

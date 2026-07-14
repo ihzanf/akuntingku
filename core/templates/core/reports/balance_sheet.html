@@ -1,0 +1,311 @@
+{% extends "core/base.html" %}
+{% load static %}
+
+{% block title %}Balance Sheet - Akuntingku{% endblock %}
+
+{% block page_title %}Balance Sheet{% endblock %}
+
+{% block actions %}
+<button onclick="window.print()" class="btn btn-secondary no-print">
+    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="6 9 6 2 18 2 18 9"></polyline>
+        <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"></path>
+        <rect x="6" y="14" width="12" height="8"></rect>
+    </svg>
+    Print
+</button>
+{% endblock %}
+
+{% block content %}
+<div class="balance-sheet-page">
+    {# Date Filter #}
+    <div class="card mb-4 no-print">
+        <div class="card-body">
+            <form method="GET" action="{% url 'balance-sheet' %}" class="date-filter-form">
+                <label class="form-label me-2">As of:</label>
+                <input type="date" name="as_of" class="form-input" value="{{ as_of }}" style="width: auto;">
+                <button type="submit" class="btn btn-primary">Apply</button>
+            </form>
+        </div>
+    </div>
+
+    {# Report Card #}
+    <div class="card">
+        <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center">
+                <div>
+                    <h5 class="mb-0">Balance Sheet</h5>
+                    <small class="text-muted">As of {{ as_of|date:"d F Y" }}</small>
+                </div>
+                {% if is_balanced %}
+                    <span class="badge badge-success">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+                            <polyline points="20 6 9 17 4 12"></polyline>
+                        </svg>
+                        Balance Sheet is balanced
+                    </span>
+                {% else %}
+                    <span class="badge badge-danger">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align: -2px; margin-right: 4px;">
+                            <circle cx="12" cy="12" r="10"></circle>
+                            <line x1="15" y1="9" x2="9" y2="15"></line>
+                            <line x1="9" y1="9" x2="15" y2="15"></line>
+                        </svg>
+                        Imbalance detected
+                    </span>
+                {% endif %}
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="balance-sheet-grid">
+                {# === ASSETS === #}
+                <div class="bs-column">
+                    <div class="bs-column-header">
+                        <h4>Assets</h4>
+                    </div>
+                    <div class="bs-account-list">
+                        {% for account in assets %}
+                            <div class="bs-account-row">
+                                <span class="bs-account-name">{{ account.code }} — {{ account.name }}</span>
+                                <span class="bs-account-balance">{{ account.balance|format_rupiah }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="bs-subtotal">
+                        <strong>Total Assets</strong>
+                        <strong class="text-primary">{{ total_assets|format_rupiah }}</strong>
+                    </div>
+                </div>
+
+                {# === LIABILITIES === #}
+                <div class="bs-column">
+                    <div class="bs-column-header">
+                        <h4>Liabilities</h4>
+                    </div>
+                    <div class="bs-account-list">
+                        {% for account in liabilities %}
+                            <div class="bs-account-row">
+                                <span class="bs-account-name">{{ account.code }} — {{ account.name }}</span>
+                                <span class="bs-account-balance">{{ account.balance|format_rupiah }}</span>
+                            </div>
+                        {% endfor %}
+                    </div>
+                    <div class="bs-subtotal">
+                        <strong>Total Liabilities</strong>
+                        <strong class="text-danger">{{ total_liabilities|format_rupiah }}</strong>
+                    </div>
+                </div>
+
+                {# === EQUITY === #}
+                <div class="bs-column">
+                    <div class="bs-column-header">
+                        <h4>Equity</h4>
+                    </div>
+                    <div class="bs-account-list">
+                        {% for account in equity %}
+                            <div class="bs-account-row">
+                                <span class="bs-account-name">{{ account.code }} — {{ account.name }}</span>
+                                <span class="bs-account-balance">{{ account.balance|format_rupiah }}</span>
+                            </div>
+                        {% endfor %}
+                        {# Net Income #}
+                        {% if net_income != 0 %}
+                            <div class="bs-account-row bs-net-income">
+                                <span class="bs-account-name">Net Income This Period</span>
+                                <span class="bs-account-balance {% if net_income > 0 %}text-success{% else %}text-danger{% endif %}">
+                                    {{ net_income|format_rupiah }}
+                                </span>
+                            </div>
+                        {% endif %}
+                    </div>
+                    <div class="bs-subtotal">
+                        <strong>Total Equity</strong>
+                        <strong class="text-success">{{ total_equity|format_rupiah }}</strong>
+                    </div>
+                </div>
+            </div>
+
+            {# Grand Total #}
+            <div class="balance-sheet-total">
+                <div class="total-row">
+                    <div class="total-item">
+                        <span class="total-label">Total Assets</span>
+                        <span class="total-value text-primary">{{ total_assets|format_rupiah }}</span>
+                    </div>
+                    <div class="total-separator">=</div>
+                    <div class="total-item">
+                        <span class="total-label">Total Liabilities</span>
+                        <span class="total-value text-danger">{{ total_liabilities|format_rupiah }}</span>
+                    </div>
+                    <div class="total-plus">+</div>
+                    <div class="total-item">
+                        <span class="total-label">Total Equity</span>
+                        <span class="total-value text-success">{{ total_equity|format_rupiah }}</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+/* Balance Sheet Specific Styles */
+.balance-sheet-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.5rem;
+}
+
+.bs-column {
+    background: #f8f9fa;
+    border-radius: 12px;
+    padding: 1.25rem;
+}
+
+.bs-column-header {
+    text-align: center;
+    padding-bottom: 1rem;
+    margin-bottom: 1rem;
+    border-bottom: 2px solid #dee2e6;
+}
+
+.bs-column-header h4 {
+    margin: 0;
+    font-family: 'Sora', sans-serif;
+    font-weight: 700;
+    color: #1a1a2e;
+}
+
+.bs-account-list {
+    min-height: 120px;
+}
+
+.bs-account-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.4rem 0;
+    border-bottom: 1px solid #e9ecef;
+    font-size: 0.875rem;
+}
+
+.bs-account-row:last-child {
+    border-bottom: none;
+}
+
+.bs-account-name {
+    color: #495057;
+    flex: 1;
+}
+
+.bs-account-balance {
+    font-weight: 600;
+    color: #1a1a2e;
+    text-align: right;
+}
+
+.bs-net-income {
+    margin-top: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 2px dashed #dee2e6;
+    font-weight: 600;
+}
+
+.bs-subtotal {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 1rem;
+    padding-top: 0.75rem;
+    border-top: 2px solid #dee2e6;
+    font-size: 0.9375rem;
+}
+
+.balance-sheet-total {
+    margin-top: 2rem;
+    padding: 1.5rem;
+    background: #1a1a2e;
+    border-radius: 12px;
+    color: white;
+}
+
+.total-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 1.5rem;
+}
+
+.total-item {
+    text-align: center;
+}
+
+.total-label {
+    display: block;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    opacity: 0.7;
+    margin-bottom: 0.25rem;
+}
+
+.total-value {
+    font-size: 1.25rem;
+    font-weight: 700;
+}
+
+.total-separator,
+.total-plus {
+    font-size: 1.5rem;
+    font-weight: 700;
+    opacity: 0.5;
+}
+
+@media (max-width: 768px) {
+    .balance-sheet-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+/* Print Styles */
+@media print {
+    .sidebar,
+    .topbar,
+    .no-print {
+        display: none !important;
+    }
+
+    .content {
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    .card {
+        box-shadow: none !important;
+        border: 1px solid #dee2e6 !important;
+    }
+
+    .card-header {
+        background: #f8f9fa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .bs-column {
+        background: #f8f9fa !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .balance-sheet-total {
+        background: #1a1a2e !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .balance-sheet-grid {
+        gap: 1rem;
+    }
+}
+</style>
+{% endblock %}
