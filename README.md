@@ -361,6 +361,50 @@ EXPENSES (5xxx)
 
 ---
 
+## Lead Generation: Google Maps Scraper (`scrape_gmaps_leads`)
+
+Finds cafes, bakeries, and gelato/ice cream shops in a given area — Daily
+Vanilla's core prospect list — and exports them to CSV. It calls the
+official Google Places API (New) rather than scraping the Google Maps
+website, which is against Google's Terms of Service and gets blocked.
+
+### Setup
+
+1. Create an API key in the [Google Cloud Console](https://console.cloud.google.com/) and enable **Places API (New)**.
+2. Add it to `.env`:
+   ```
+   GOOGLE_MAPS_API_KEY=your-google-maps-api-key
+   ```
+
+### Usage
+
+```bash
+# All three categories (cafe, bakery, gelato) around a location
+python manage.py scrape_gmaps_leads --location "Jakarta, Indonesia"
+
+# Only bakeries, top-rated only, custom output file
+python manage.py scrape_gmaps_leads \
+  --location "Bandung, Jawa Barat" \
+  --categories bakery \
+  --min-rating 4.0 \
+  --output leads_bandung.csv
+```
+
+| Option | Description |
+|---|---|
+| `--location` | **Required.** Area to search, e.g. `"Jakarta, Indonesia"` |
+| `--categories` | Comma-separated: `cafe,bakery,gelato` (default: all three) |
+| `--max-results` | Max results per category, up to 60 (default: 60) |
+| `--min-rating` | Skip places rated below this (default: 0) |
+| `--output` | CSV path (default: `gmaps_leads_<location>.csv`) |
+| `--api-key` | Override the `GOOGLE_MAPS_API_KEY` env var |
+
+Output CSV columns: `name, category, address, phone, website, rating, review_count, price_level, business_status, maps_url, latitude, longitude, place_id`. Review the CSV and add promising leads as **Contacts** manually — the command does not write to the database.
+
+Google's Places API is a paid, metered service (Text Search billed per request/page). Check current pricing before large runs.
+
+---
+
 ## Project Structure
 
 ```
